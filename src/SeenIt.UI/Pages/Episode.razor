@@ -142,6 +142,7 @@ else if (e is not null)
         }
     </section>
 
+    <ReviewsSection Type="MediaType.Episode" TmdbId="Id" Season="Season" Episode="Number" What="@Fmt.Ep(Season, Number)" Plays="e.Plays" />
     <CastRow Cast="@(e.Cast ?? [])" Title="Cast" BlurEpisodeCounts="@Fmt.BlurCounts(Partway(e), Finished(e))" />
     @if (Fmt.Prefs.HideGuestStars && !Seen && !showGuests && e.GuestStars.Count > 0)
     {

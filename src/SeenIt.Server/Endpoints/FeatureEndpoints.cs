@@ -31,6 +31,21 @@ public static class FeatureEndpoints
         polls.MapDelete("/{id:guid}", async (Guid id, ClaimsPrincipal p, PollService s, CancellationToken ct) =>
             await s.DeleteAsync(p.UserId(), id, ct) ? Results.NoContent() : Results.NotFound());
 
+        // Written reviews and diary entries: yours to write, change and delete.
+        var reviews = api.MapGroup("/written-reviews");
+        reviews.MapPost("", async (WrittenReviewRequest req, ClaimsPrincipal p, WrittenReviewService w, CancellationToken ct) =>
+        {
+            try { return Results.Ok(await w.CreateAsync(p.UserId(), req, ct)); }
+            catch (TrackingException ex) { return Results.BadRequest(new ProblemInfo(ex.Message)); }
+        });
+        reviews.MapPut("/{id:guid}", async (Guid id, WrittenReviewRequest req, ClaimsPrincipal p, WrittenReviewService w, CancellationToken ct) =>
+        {
+            try { return await w.UpdateAsync(p.UserId(), id, req, ct) is { } r ? Results.Ok(r) : Results.NotFound(); }
+            catch (TrackingException ex) { return Results.BadRequest(new ProblemInfo(ex.Message)); }
+        });
+        reviews.MapDelete("/{id:guid}", async (Guid id, ClaimsPrincipal p, WrittenReviewService w, CancellationToken ct) =>
+            await w.DeleteAsync(p.UserId(), id, ct) ? Results.NoContent() : Results.NotFound());
+
         // Yearly challenges (every one, worked out; Goals shows the ones you've taken on, UserPrefs.Challenges).
         api.MapGet("/challenges", (int? year, string? tz, ClaimsPrincipal p, ChallengeService c, CancellationToken ct) =>
             c.GetAsync(p.UserId(), year ?? DateTime.UtcNow.Year, tz, ct));

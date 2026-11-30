@@ -232,7 +232,7 @@
                     ProfileVisibility.Friends => "friends who follow you back can open it",
                     _ => "only you can open it (Settings → Privacy)",
                 }
-                : "others see your public lists";
+                : path.StartsWith("reviews", StringComparison.Ordinal) ? "each review shows to its own audience" : "others see your public lists";
             personal = ($"{Fmt.UserHref(me.UserName)}/{path}", $"{me.DisplayName ?? me.UserName}'s {title.ToLowerInvariant()}", audience);
         }
         if (personal is not null && Platform.AppVersion is not null) { shareChoice = true; return; }

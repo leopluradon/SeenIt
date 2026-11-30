@@ -22,6 +22,9 @@
                 <Icon Name="check" Size="16" />
             </button>
         }
+        @* The same menu as a long press on the card (pause, drop, check in, lists…), like Recently watched's ⋯. *@
+        <button type="button" class="icon-btn upnext-more" aria-label="@($"More for {Progress.Name}")" title="More"
+                onclick="event.preventDefault(); event.stopPropagation(); seenit.openMenuFor(this)"><Icon Name="more" Size="16" /></button>
     </div>
 </div>
 @if (Progress.NextEpisode is { } pending)

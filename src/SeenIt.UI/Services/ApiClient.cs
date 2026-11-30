@@ -107,6 +107,12 @@ public class ApiClient(HttpClient http, TokenManager tokens, IOfflineStore offli
         GetAsync<PagedResult<MediaSummary>>($"api/catalog/browse/{type}/{list}?page={page}&region={DeviceRegion}");
     public Task<MovieDetail> MovieAsync(int id) => GetAsync<MovieDetail>($"api/catalog/movie/{id}?region={DeviceRegion}");
     public Task<ShowDetail> ShowAsync(int id, bool quick = false) => GetAsync<ShowDetail>($"api/catalog/show/{id}" + (quick ? "?quick=true" : ""));
+    public Task<List<WrittenReviewDto>> TitleReviewsAsync(MediaType type, int id, int? season = null, int? episode = null) =>
+        GetAsync<List<WrittenReviewDto>>($"api/catalog/reviews/{type}/{id}" + (season is { } s ? $"?season={s}&episode={episode}" : ""));
+    public Task<List<WrittenReviewDto>> UserReviewsAsync(string user) => GetAsync<List<WrittenReviewDto>>($"api/users/{Uri.EscapeDataString(user)}/reviews");
+    public async Task<WrittenReviewDto> WriteReviewAsync(WrittenReviewRequest r) => (await SendAsync<WrittenReviewDto>(HttpMethod.Post, "api/written-reviews", r))!;
+    public async Task<WrittenReviewDto> UpdateReviewAsync(Guid id, WrittenReviewRequest r) => (await SendAsync<WrittenReviewDto>(HttpMethod.Put, $"api/written-reviews/{id}", r))!;
+    public Task DeleteReviewAsync(Guid id) => SendAsync(HttpMethod.Delete, $"api/written-reviews/{id}");
     public Task<CastList> CastAsync(MediaType type, int id) => GetAsync<CastList>($"api/catalog/{(type == MediaType.Movie ? "movie" : "show")}/{id}/cast");
     public Task<SeasonDetail> SeasonAsync(int id, int season) => GetAsync<SeasonDetail>($"api/catalog/show/{id}/season/{season}");
     public Task<PersonDetail> PersonAsync(int id, bool quick = false) => GetAsync<PersonDetail>($"api/catalog/person/{id}" + (quick ? "?quick=true" : ""));

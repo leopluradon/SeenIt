@@ -33,16 +33,15 @@ else if (p is not null)
                 <a href="@(p.IsMe ? "friends?tab=following" : lists ? $"{Fmt.UserHref(p.User.UserName)}/following" : null)"><b>@p.Following</b> following</a>
             </div>
             @* Their shared pages, only the ones this viewer may open (Settings → Privacy decides). *@
-            @if (p.Pages is { Count: > 0 } pages)
-            {
-                var home = Fmt.UserHref(p.User.UserName);
-                <nav class="small profile-pages" aria-label="@($"{p.User.Name}'s pages")">
-                    @foreach (var (part, path, label) in SharedPages(DateTime.Today.Year))
-                    {
-                        @if (pages.Contains(part)) { <a href="@($"{home}/{path}")" @key="path">@label</a> }
-                    }
-                </nav>
-            }
+            @{ var home = Fmt.UserHref(p.User.UserName); var pages = p.Pages ?? []; }
+            <nav class="small profile-pages" aria-label="@($"{p.User.Name}'s pages")">
+                @foreach (var (part, path, label) in SharedPages(DateTime.Today.Year))
+                {
+                    @if (pages.Contains(part)) { <a href="@($"{home}/{path}")" @key="path">@label</a> }
+                }
+                @* Reviews have an audience each: the page shows whichever ones this viewer may read. *@
+                <a href="@($"{home}/reviews")">Reviews</a>
+            </nav>
         </div>
         <div class="profile-actions">
             <AuthorizeView>

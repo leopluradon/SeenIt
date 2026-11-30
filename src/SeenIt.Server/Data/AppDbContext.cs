@@ -52,6 +52,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<ListCollaborator> ListCollaborators => Set<ListCollaborator>();
     public DbSet<LibraryItem> Library => Set<LibraryItem>();
     public DbSet<TitleNote> Notes => Set<TitleNote>();
+    public DbSet<WrittenReview> WrittenReviews => Set<WrittenReview>();
     public DbSet<RateSkip> RateSkips => Set<RateSkip>();
 
     private bool checkingRecommendations;
@@ -232,6 +233,15 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             e.HasKey(x => x.Id);
             // Season is null for movies and whole shows; those still count as the same copy.
             e.HasIndex(x => new { x.UserId, x.Type, x.TmdbId, x.SeasonNumber, x.Format }).IsUnique().AreNullsDistinct(false);
+        });
+        b.Entity<WrittenReview>(e =>
+        {
+            e.HasIndex(x => new { x.Type, x.TmdbId, x.SeasonNumber, x.EpisodeNumber });
+            e.HasIndex(x => new { x.UserId, x.CreatedAt });
+            e.HasIndex(x => x.PlayId);
+            e.Property(x => x.Text).HasMaxLength(SeenIt.Contracts.WrittenReviews.MaxLength);
+            e.HasOne<AppUser>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<WatchEvent>().WithMany().HasForeignKey(x => x.PlayId).OnDelete(DeleteBehavior.SetNull);
         });
         b.Entity<TitleNote>(e =>
         {

@@ -35,6 +35,7 @@ public static class UiLayout
         var page = parts[0].Trim('/');
         var first = page.Split('/')[0];
         // Lists: only your own (not the saved or browse tabs, which aren't yours).
+        if (page == "reviews") return new SharedTarget(null);   // each review has its own audience
         if (page == "lists") return parts.Length > 1 && parts[1].Split('&').Any(q => q is "tab=saved" or "tab=browse") ? null : new SharedTarget(null);
         ProfilePart? part = first switch
         {

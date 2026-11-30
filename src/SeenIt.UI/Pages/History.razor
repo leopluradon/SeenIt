@@ -218,6 +218,7 @@ else if (data is not null)
                                 }
                                 <div class="mini-title"><TitleLink Href="@(h.Type == MediaType.Episode && !selecting ? $"show/{h.TmdbId}" : null)">@h.Title</TitleLink></div>
                                 @if (h.Type == MediaType.Episode) { <div class="small">@Fmt.Ep(h.SeasonNumber, h.EpisodeNumber) · <Spoiler Watched="h.YouWatched ?? true">@h.EpisodeTitle</Spoiler> <EpisodeBadge Mark="h.Mark" /></div> }
+                                @if (h.Review is { Length: > 0 } diary) { <div class="small history-diary" title="@diary"><Icon Name="edit" Size="12" /> @diary</div> }
                                 @if (PerShow)
                                 {
                                     <div class="small">@(h.EpisodesAired is { } aired ? (h.Episodes >= aired ? $"All {aired} episodes" : $"{h.Episodes} of {aired} episodes") : h.Episodes == 1 ? "1 episode" : $"{h.Episodes} episodes") · @h.Range</div>

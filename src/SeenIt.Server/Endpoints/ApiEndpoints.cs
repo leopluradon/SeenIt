@@ -112,6 +112,9 @@ public static class ApiEndpoints
         g.MapGet("/show/{id:int}/season/{season:int}", async (int id, int season, ClaimsPrincipal p, CatalogService c, CancellationToken ct) =>
             await c.GetSeasonAsync(id, season, p.OptionalUserId(), ct) is { } s ? Results.Ok(s) : Results.NotFound());
 
+        // Written reviews of a movie, show or episode, as far as the viewer may read them (each has its own audience).
+        g.MapGet("/reviews/{type}/{id:int}", (MediaType type, int id, int? season, int? episode, ClaimsPrincipal p, WrittenReviewService w, CancellationToken ct) =>
+            w.ForTitleAsync(p.OptionalUserId(), type, id, season, episode, ct));
         // A title's whole cast (its page has the first CastLists.OnPage).
         g.MapGet("/movie/{id:int}/cast", async (int id, CatalogService c, CancellationToken ct) =>
             await c.CastAsync(MediaType.Movie, id, ct) is { } list ? Results.Ok(list) : Results.NotFound());
@@ -187,9 +190,12 @@ public static class ApiEndpoints
             return Results.Ok(new RemovedPlays(plays.Count, plays));
         });
 
-        g.MapGet("/history", (MediaType? type, string? q, WatchSource? source, string? genre, DateTimeOffset? from, DateTimeOffset? to,
-                string? sort, int? page, int? pageSize, string? tz, string? group, string? by, ClaimsPrincipal p, TrackingService t, CancellationToken ct) =>
-            t.GetHistoryAsync(p.UserId(), new HistoryQuery(type, q, source, genre, from, to, sort == "oldest", page ?? 1, pageSize ?? 50, tz, group == "show", ShowSortOf(sort), UnitOf(by)), ct));
+        g.MapGet("/history", async (MediaType? type, string? q, WatchSource? source, string? genre, DateTimeOffset? from, DateTimeOffset? to,
+                string? sort, int? page, int? pageSize, string? tz, string? group, string? by, ClaimsPrincipal p, TrackingService t, WrittenReviewService w, CancellationToken ct) =>
+        {
+            var history = await t.GetHistoryAsync(p.UserId(), new HistoryQuery(type, q, source, genre, from, to, sort == "oldest", page ?? 1, pageSize ?? 50, tz, group == "show", ShowSortOf(sort), UnitOf(by)), ct);
+            return history with { Items = await w.AttachAsync(p.UserId(), p.UserId(), history.Items, ct) };   // diary entries
+        });
         g.MapGet("/history/genres", (ClaimsPrincipal p, TrackingService t, CancellationToken ct) => t.GetHistoryGenresAsync(p.UserId(), ct));
 
         // Completionist: whose movies you're closest to having seen them all.
@@ -864,17 +870,20 @@ public static class ApiEndpoints
 
         // Someone's full history, read-only: visible to whoever can see their profile.
         app.MapGet("/api/users/{name}/history", async (string name, MediaType? type, string? q, WatchSource? source, string? genre, DateTimeOffset? from, DateTimeOffset? to,
-                string? sort, int? page, int? pageSize, string? tz, string? group, string? by, ClaimsPrincipal p, SocialService s, TrackingService t, CancellationToken ct) =>
+                string? sort, int? page, int? pageSize, string? tz, string? group, string? by, ClaimsPrincipal p, SocialService s, TrackingService t, WrittenReviewService w, CancellationToken ct) =>
         {
             if (await s.ViewableAsync(name, p.OptionalUserId(), ct) is not { } owner) return Results.NotFound();
             var mine = owner.Id == p.OptionalUserId();
             // Someone keeping where they watched private: no source tags, and filtering by source does nothing (it'd give it away).
             var hidden = !mine && !await s.SeesSourcesAsync(owner, p.OptionalUserId(), ct);
             var history = await t.GetHistoryAsync(owner.Id, new HistoryQuery(type, q, hidden ? null : source, genre, from, to, sort == "oldest", page ?? 1, Math.Clamp(pageSize ?? 50, 1, 5000), tz, group == "show", ShowSortOf(sort), UnitOf(by)), ct);
-            if (mine) return Results.Ok(history);
-            var items = await t.MarkSeenByAsync(p.OptionalUserId(), history.Items, ct);
+            var diary = await w.AttachAsync(p.OptionalUserId(), owner.Id, history.Items, ct);   // the diary entries this viewer may read
+            if (mine) return Results.Ok(history with { Items = diary });
+            var items = await t.MarkSeenByAsync(p.OptionalUserId(), diary, ct);
             return Results.Ok(history with { Items = hidden ? items.Select(SocialService.Unsourced).ToList() : items });
         });
+        app.MapGet("/api/users/{name}/reviews", async (string name, ClaimsPrincipal p, WrittenReviewService w, CancellationToken ct) =>
+            await w.ForUserAsync(p.OptionalUserId(), name, ct) is { } list ? Results.Ok(list) : Results.NotFound());
         app.MapGet("/api/users/{name}/history/genres", async (string name, ClaimsPrincipal p, SocialService s, TrackingService t, CancellationToken ct) =>
             await s.ViewableAsync(name, p.OptionalUserId(), ct) is { } owner ? Results.Ok(await t.GetHistoryGenresAsync(owner.Id, ct)) : Results.NotFound());
 

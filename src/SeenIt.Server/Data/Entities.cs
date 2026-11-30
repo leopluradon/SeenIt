@@ -737,6 +737,25 @@ public class RateSkip
 }
 
 /// <summary>A private note on a movie or show ("Recommended by Sam"). Only its owner sees it.</summary>
+/// <summary>A written review (WrittenReviewDto): of a title, or with PlayId of one viewing of it (a diary entry).</summary>
+public class WrittenReview
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid UserId { get; set; }
+    /// <summary>Movie, Show or Episode (an episode's TmdbId is its show's).</summary>
+    public MediaType Type { get; set; }
+    public int TmdbId { get; set; }
+    public int? SeasonNumber { get; set; }
+    public int? EpisodeNumber { get; set; }
+    /// <summary>The play it's about (a diary entry); cleared if that play is deleted, the review stays.</summary>
+    public Guid? PlayId { get; set; }
+    public string Text { get; set; } = "";
+    public bool Spoilers { get; set; }
+    public ProfileVisibility Visibility { get; set; }
+    public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
+    public DateTimeOffset UpdatedAt { get; set; } = DateTimeOffset.UtcNow;
+}
+
 public class TitleNote
 {
     public Guid UserId { get; set; }

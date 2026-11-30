@@ -166,7 +166,8 @@ public record UserPrefs(
     bool HideWhereToWatch = false,                   // no "Where to watch" section on movie and show pages
     bool BlurEpisodeCounts = false,                  // spoilers: blur how many episodes someone is in, for shows you're partway through
     bool BlurAllEpisodeCounts = false,               // … for every show you haven't finished, started or not (takes over from BlurEpisodeCounts)
-    IReadOnlyList<string>? Challenges = null)        // yearly challenges you've taken on (Challenges.All keys), shown on Goals
+    IReadOnlyList<string>? Challenges = null,        // yearly challenges you've taken on (Challenges.All keys), shown on Goals
+    ProfileVisibility? ReviewVisibility = null)      // who new written reviews start out readable by (each can change its own); null = same as the profile
 {
     public static readonly UserPrefs Default = new();
     public static readonly string[] StartPages = ["home", "progress", "calendar", "watchlist", "discover"];
@@ -211,6 +212,9 @@ public record UserPrefs(
         _ => PartVisibility?.TryGetValue(part, out var v) == true ? v : profile,
     };
     /// <summary>A part's own audience, if it has one (null: same as the profile).</summary>
+    /// <summary>Who a new written review is readable by unless you pick otherwise for it.</summary>
+    public ProfileVisibility ReviewDefault(ProfileVisibility profile) => ReviewVisibility ?? profile;
+
     public ProfileVisibility? OwnAudience(ProfilePart part) => part switch
     {
         ProfilePart.Sources => SourcesVisibility ?? (HideSourcesFromOthers ? ProfileVisibility.Private : null),
@@ -254,6 +258,7 @@ public record UserPrefs(
         Alerts = Alerts?.Where(kv => Enum.IsDefined(kv.Key) && Enum.IsDefined(kv.Value)).ToDictionary(kv => kv.Key, kv => kv.Value),
         ProfileBadges = ProfileBadges?.Where(b => b is { Length: > 0 and <= 60 }).Distinct().Take(MaxBadges).ToList(),
         Challenges = Challenges?.Where(k => SeenIt.Contracts.Challenges.All.Any(c => c.Key == k)).Distinct().ToList(),
+        ReviewVisibility = ReviewVisibility is { } rv && Enum.IsDefined(rv) ? rv : null,
         StartPage = StartPages.Contains(StartPage) ? StartPage : "home",
         Scores = Scores?.Where(s => ScoreSources.Any(x => x.Key == s)).Distinct().ToList(),
         HomeCounts = HomeCounts?.Where(kv => UiPrefs.HomeSections.Any(h => h.Key == kv.Key)).ToDictionary(kv => kv.Key, kv => Math.Clamp(kv.Value, 4, 40)),
@@ -741,6 +746,25 @@ public static class WatchDates
 
 public record PlayDto(Guid Id, DateTimeOffset WatchedAt, WatchSource Source);
 
+/// <summary>
+/// A written review of a movie, a show or an episode. With a PlayId it's about one viewing (a diary entry: "rewatched,
+/// better the second time"). Visibility is the review's own: Public anyone, Friends people you follow who follow you
+/// back, Private only you. New ones start from Settings → Privacy → Reviews.
+/// </summary>
+/// <param name="ViewerWatched">Whether whoever's reading has seen it (a show: every aired episode); spoilers blur until then.</param>
+public record WrittenReviewDto(Guid Id, UserCard Author, bool Mine, MediaType Type, int TmdbId, int? SeasonNumber, int? EpisodeNumber,
+    string Title, string? PosterPath, string Text, bool Spoilers, ProfileVisibility Visibility, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt,
+    Guid? PlayId = null, DateTimeOffset? WatchedAt = null, bool ViewerWatched = true);
+
+/// <summary>Writing or changing a review. Visibility null: your default (Settings → Privacy → Reviews).</summary>
+public record WrittenReviewRequest(MediaType Type, int TmdbId, int? SeasonNumber, int? EpisodeNumber, string Text,
+    bool Spoilers = false, ProfileVisibility? Visibility = null, Guid? PlayId = null);
+
+public static class WrittenReviews
+{
+    public const int MaxLength = 5000;
+}
+
 public record EpisodeDetail(
     int ShowTmdbId,
     string ShowName,
@@ -892,7 +916,8 @@ public record HistoryEntry(
     string? Who = null,        // Friends' history: whose play this is (a UserName from HistoryPage.People)
     bool? YouWatched = null,   // Someone else's play: whether the viewer has seen this episode too (null on your own)
     int? EpisodesAired = null,   // One-per-show view: episodes out so far (Episodes is then how many of them were seen)
-    EpisodeMark Mark = EpisodeMark.None);
+    EpisodeMark Mark = EpisodeMark.None,
+    string? Review = null);      // a diary entry written about this play, where the viewer may read it
 
 /// <summary>History filters. Type = Show groups episodes into one row per show per day. From is inclusive, To exclusive; both are absolute instants computed by the client in its own time zone.</summary>
 public record HistoryQuery(

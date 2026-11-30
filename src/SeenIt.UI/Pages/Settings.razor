@@ -102,7 +102,17 @@ else { <h1>Settings</h1> }
                         <option value="@ProfileVisibility.Private">Only me</option>
                     </select>
                 }
+                @* Reviews: where new ones start. Each review keeps its own, changed on the review itself. *@
+                <span>Reviews <span class="muted small">(new ones)</span></span>
+                <select value="@(Fmt.Prefs.ReviewVisibility?.ToString() ?? "")" aria-label="Who can read your new reviews"
+                        @onchange='e => SavePrefs(p => p with { ReviewVisibility = Enum.TryParse<ProfileVisibility>(e.Value?.ToString(), out var rv) ? rv : null }, "Saved. Reviews you already wrote keep their own setting.")'>
+                    <option value="">Same as profile (@VisibilityName(visibility))</option>
+                    <option value="@ProfileVisibility.Public">Everyone</option>
+                    <option value="@ProfileVisibility.Friends">Friends</option>
+                    <option value="@ProfileVisibility.Private">Only me</option>
+                </select>
             </div>
+            <p class="muted small">Each review can have its own audience: pick it when you write one, or change it later on the review.</p>
             <h3>Who can follow you</h3>
             <div class="segmented" role="radiogroup" aria-label="Who can follow you">
                 <button role="radio" aria-checked="@(!Fmt.Prefs.ApproveFollowers)" class="@(Fmt.Prefs.ApproveFollowers ? "" : "on")"

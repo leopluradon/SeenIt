@@ -2141,3 +2141,20 @@ img.avatar.avatar-img.more-avatar { width: 48px; height: 48px; }
 .skel-block { height: 150px; border-radius: var(--radius); }
 .ext-skel { width: 76px; min-height: 30px; border-color: transparent; }
 .ww-skel-logo { display: inline-block; width: 44px; height: 44px; border-radius: 10px; }
+
+/* Written reviews (ReviewsSection) */
+.review-form { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+.review-form textarea { width: 100%; resize: vertical; }
+.review-form-options { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; }
+.review-list { display: flex; flex-direction: column; gap: 12px; }
+.review { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px; }
+.review .review-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 4px 10px; margin: 0 0 6px; text-align: left; }
+.review-author { display: inline-flex; align-items: center; gap: 6px; color: var(--text); }
+.review-tools { margin-left: auto; display: inline-flex; gap: 2px; }
+.review-spoiler-tag { margin: 0 0 6px; display: inline-block; }
+.review-text { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
+.review-with-poster { display: grid; grid-template-columns: 54px minmax(0, 1fr); gap: 12px; align-items: start; }
+.review-with-poster > a img { width: 54px; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 6px; display: block; }
+.review-with-poster .mini-title { font-weight: 700; color: var(--text); }
+.history-diary { display: block; font-style: italic; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.upnext-more { flex-shrink: 0; color: var(--muted); }

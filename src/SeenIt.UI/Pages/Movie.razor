@@ -152,6 +152,7 @@ else if (m is not null)
             </div>
         </section>
     }
+    <ReviewsSection Type="MediaType.Movie" TmdbId="Id" What="@m.Title" Plays="m.User?.History" />
     <Frozen Key="Id"><CastRow Cast="m.Cast" Total="m.CastTotal" AllHref="@($"movie/{Id}/cast")" /></Frozen>
     <Frozen Key="Id"><Trailers Videos="m.Videos" /></Frozen>
     <Frozen Key="Id"><PosterRow Title="You might also like" Items="m.Recommendations" EmptyText="No recommendations yet." /></Frozen>

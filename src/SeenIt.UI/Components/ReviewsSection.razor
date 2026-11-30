@@ -1,0 +1,162 @@
+@* Written reviews of a movie, show or episode: yours to write (about it in general, or one of your viewings — a diary
+   entry), and others' as far as each one's audience allows. Spoiler reviews stay blurred until you've seen it. *@
+@inject ApiClient Api
+@inject SessionState Session
+@inject Toasts Toasts
+@inject Confirm Confirm
+@if (reviews is null) { }
+else if (reviews.Count > 0 || Session.Me is not null)
+{
+    <section class="row-section reviews">
+        <div class="section-head">
+            <h2>Reviews @if (reviews.Count > 0) { <span class="muted small">@reviews.Count</span> }</h2>
+            @if (Session.Me is not null && editing is null)
+            {
+                <button class="btn btn-sm" @onclick="() => Start(null)"><Icon Name="edit" Size="14" /> Write a review</button>
+            }
+        </div>
+        @if (editing is { } form)
+        {
+            <form class="panel review-form" @onsubmit="Save" @onsubmit:preventDefault>
+                <textarea rows="5" maxlength="@WrittenReviews.MaxLength" placeholder="@($"What did you think of {What}?")" @bind="form.Text" @bind:event="oninput" aria-label="Your review"></textarea>
+                <div class="review-form-options">
+                    @if (Plays is { Count: > 0 })
+                    {
+                        <label class="pref-inline"><span class="small">About</span>
+                            <select class="fit-select" value="@(form.PlayId?.ToString() ?? "")" @onchange="e => form.PlayId = Guid.TryParse(e.Value as string, out var id) ? id : null">
+                                <option value="">@What in general</option>
+                                @foreach (var play in Plays.OrderByDescending(x => x.WatchedAt))
+                                {
+                                    <option value="@play.Id">My viewing on @Fmt.PlayedAt(play.WatchedAt)</option>
+                                }
+                            </select>
+                        </label>
+                    }
+                    <label class="pref-inline"><span class="small">Who can read it</span>
+                        <select class="fit-select" value="@form.Visibility" @onchange="e => form.Visibility = Enum.TryParse<ProfileVisibility>(e.Value as string, out var v) ? v : form.Visibility">
+                            <option value="@ProfileVisibility.Public">Anyone</option>
+                            <option value="@ProfileVisibility.Friends">Friends (who follow you back)</option>
+                            <option value="@ProfileVisibility.Private">Only me</option>
+                        </select>
+                    </label>
+                    <label class="check small"><input type="checkbox" @bind="form.Spoilers" /> Contains spoilers</label>
+                </div>
+                <div class="inline">
+                    <button class="btn btn-sm btn-primary" type="submit" disabled="@(busy || string.IsNullOrWhiteSpace(form.Text))">@(form.Id is null ? "Post" : "Save")</button>
+                    <button class="btn btn-sm btn-ghost" type="button" @onclick="() => editing = null">Cancel</button>
+                    <span class="muted tiny">Your default audience is in <a href="settings?tab=account#privacy">Settings → Privacy</a>.</span>
+                </div>
+            </form>
+        }
+        @if (reviews.Count == 0 && editing is null)
+        {
+            <p class="muted small">No reviews yet@(Session.Me is not null ? ". Write the first, or a diary entry about one of your viewings." : ".")</p>
+        }
+        <div class="review-list">
+            @foreach (var r in reviews)
+            {
+                <article class="review" @key="r.Id">
+                    <div class="review-head">
+                        <a href="@Fmt.UserHref(r.Author.UserName)" class="review-author"><Avatar Name="@r.Author.Name" Url="@r.Author.Avatar" Class="avatar-xs" /> <b>@r.Author.Name</b></a>
+                        <span class="muted small">
+                            @if (r.WatchedAt is { } at) { <span>watched @Fmt.PlayedAt(at)</span><span class="dot-sep"></span> }
+                            <span title="@r.CreatedAt.ToLocalTime().ToString(Fmt.DateLong)">@Fmt.Relative(r.CreatedAt)</span>
+                            @if (r.UpdatedAt - r.CreatedAt > TimeSpan.FromMinutes(1)) { <span> · edited</span> }
+                        </span>
+                        @if (r.Mine)
+                        {
+                            <span class="pill pill-sm" title="Who can read it">@Audience(r.Visibility)</span>
+                            <span class="review-tools">
+                                <button class="icon-btn" @onclick="() => Start(r)" aria-label="Edit your review"><Icon Name="edit" Size="15" /></button>
+                                <button class="icon-btn" @onclick="() => Delete(r)" aria-label="Delete your review"><Icon Name="trash" Size="15" /></button>
+                            </span>
+                        }
+                    </div>
+                    @if (r.Spoilers) { <span class="pill pill-sm pill-bad review-spoiler-tag">Spoilers</span> }
+                    <div class="review-text">
+                        @if (r.Spoilers && !r.ViewerWatched) { <Spoiler Block="true" Force="true">@r.Text</Spoiler> }
+                        else { @r.Text }
+                    </div>
+                </article>
+            }
+        </div>
+    </section>
+}
+@code {
+    [Parameter, EditorRequired] public MediaType Type { get; set; }
+    [Parameter, EditorRequired] public int TmdbId { get; set; }
+    [Parameter] public int? Season { get; set; }
+    [Parameter] public int? Episode { get; set; }
+    /// <summary>How the title's called in the form ("Heat", "S02E05").</summary>
+    [Parameter] public string What { get; set; } = "it";
+    /// <summary>Your plays of it, to write about one of them (a diary entry).</summary>
+    [Parameter] public IReadOnlyList<PlayDto>? Plays { get; set; }
+
+    private List<WrittenReviewDto>? reviews;
+    private Draft? editing;
+    private bool busy;
+    private (MediaType, int, int?, int?)? loadedFor;
+
+    private sealed class Draft
+    {
+        public Guid? Id;
+        public string Text = "";
+        public bool Spoilers;
+        public ProfileVisibility Visibility;
+        public Guid? PlayId;
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (loadedFor == (Type, TmdbId, Season, Episode)) return;
+        loadedFor = (Type, TmdbId, Season, Episode);
+        editing = null;
+        await Load();
+    }
+
+    private async Task Load()
+    {
+        try { reviews = await Api.TitleReviewsAsync(Type, TmdbId, Season, Episode); }
+        catch { reviews ??= []; }
+    }
+
+    private void Start(WrittenReviewDto? r) => editing = r is null
+        ? new Draft { Visibility = Fmt.Prefs.ReviewDefault(Session.Me?.Visibility ?? ProfileVisibility.Friends) }
+        : new Draft { Id = r.Id, Text = r.Text, Spoilers = r.Spoilers, Visibility = r.Visibility, PlayId = r.PlayId };
+
+    private async Task Save()
+    {
+        if (editing is not { } form) return;
+        busy = true;
+        try
+        {
+            var req = new WrittenReviewRequest(Type, TmdbId, Season, Episode, form.Text, form.Spoilers, form.Visibility, form.PlayId);
+            if (form.Id is { } id) await Api.UpdateReviewAsync(id, req);
+            else await Api.WriteReviewAsync(req);
+            Toasts.Show(form.Id is null ? $"Posted · {Audience(form.Visibility).ToLowerInvariant()} can read it" : "Review saved");
+            editing = null;
+            await Load();
+        }
+        catch (Exception ex) { Toasts.Error(ex); }
+        finally { busy = false; }
+    }
+
+    private async Task Delete(WrittenReviewDto r)
+    {
+        if (!await Confirm.AskAsync("Delete your review?", "It's gone for everyone who could read it.", "Delete", danger: true)) return;
+        try
+        {
+            await Api.DeleteReviewAsync(r.Id);
+            reviews?.Remove(r);
+            Toasts.Show("Review deleted");
+        }
+        catch (Exception ex) { Toasts.Error(ex); }
+    }
+
+    public static string Audience(ProfileVisibility v) => v switch
+    {
+        ProfileVisibility.Public => "Anyone",
+        ProfileVisibility.Private => "Only you",
+        _ => "Friends",
+    };
+}

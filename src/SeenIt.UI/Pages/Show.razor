@@ -222,6 +222,7 @@ else if (s is not null)
         </div>
     </section>
 
+    <ReviewsSection Type="MediaType.Show" TmdbId="Id" What="@s.Name" />
     var blurCounts = Fmt.BlurCounts(s.Progress is { Watched: > 0 } pr && pr.Watched < pr.Aired, s.Progress is { Aired: > 0 } fin && fin.Watched >= fin.Aired);
     <Frozen Key="@((Id, blurCounts))"><CastRow Cast="s.Cast" Total="s.CastTotal" AllHref="@($"show/{Id}/cast")" BlurEpisodeCounts="blurCounts" /></Frozen>
     <Frozen Key="Id"><Trailers Videos="s.Videos" /></Frozen>
