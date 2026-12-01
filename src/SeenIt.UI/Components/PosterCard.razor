@@ -23,7 +23,7 @@
             </span>
         }
         @if (Corner is not null) { <span class="poster-corner" title="@CornerTitle">@Corner</span> }
-        @if (MarkOnPoster && Mark != EpisodeMark.None) { <span class="poster-epmark"><EpisodeBadge Mark="Mark" Short="true" /></span> }
+        @if (MarkOnPoster && Mark != EpisodeMark.None) { <span class="poster-epmark"><EpisodeBadge Mark="Mark" /></span> }
         @if (ShowScore && ScoreText is { } score) { <span class="poster-score" title="@ScoreSource"><ScoreSpoiler>@score</ScoreSpoiler></span> }
         @if (OnDismiss.HasDelegate && Fmt.Prefs.DismissButtons)
         {

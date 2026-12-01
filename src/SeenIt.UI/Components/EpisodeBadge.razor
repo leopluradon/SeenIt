@@ -1,18 +1,14 @@
 @* "Season premiere", "Season finale", "Series finale"... on an episode (EpisodeMark). Nothing for ordinary ones. *@
 @if (EpisodeMarks.Label(Mark) is { } label)
 {
-    <span class="ep-badge @Css" title="@label">@(Short ? ShortLabel : label)</span>
+    <span class="ep-badge @Css" title="@label">@label</span>
 }
 @code {
     [Parameter] public EpisodeMark Mark { get; set; }
-    /// <summary>Just "Premiere" / "Finale", where there's little room (on a poster); series ones are told apart by a filled badge.</summary>
-    [Parameter] public bool Short { get; set; }
-    private string ShortLabel => Mark is EpisodeMark.SeasonFinale or EpisodeMark.SeriesFinale ? "Finale" : "Premiere";
     private string Css => Mark switch
     {
         EpisodeMark.SeriesFinale => "ep-badge-series-finale",
         EpisodeMark.SeasonFinale => "ep-badge-finale",
-        EpisodeMark.SeriesPremiere => "ep-badge-premiere ep-badge-series-premiere",
         _ => "ep-badge-premiere",
     };
 }
