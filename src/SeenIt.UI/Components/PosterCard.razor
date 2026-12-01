@@ -22,6 +22,8 @@
                 @if (Media.OnWatchlist == true) { <span class="poster-mark-list" title="On your watchlist"><Icon Name="bookmark" Size="12" /></span> }
             </span>
         }
+        @if (Corner is not null) { <span class="poster-corner" title="@CornerTitle">@Corner</span> }
+        @if (MarkOnPoster && Mark != EpisodeMark.None) { <span class="poster-epmark"><EpisodeBadge Mark="Mark" /></span> }
         @if (ShowScore && ScoreText is { } score) { <span class="poster-score" title="@ScoreSource"><ScoreSpoiler>@score</ScoreSpoiler></span> }
         @if (OnDismiss.HasDelegate && Fmt.Prefs.DismissButtons)
         {
@@ -34,7 +36,7 @@
     {
         <div class="poster-detail" title="@(DetailSeen ? Detail : null)"><Spoiler Watched="DetailSeen">@Detail</Spoiler></div>
     }
-    @if (Mark != EpisodeMark.None) { <div class="poster-mark"><EpisodeBadge Mark="Mark" /></div> }
+    @if (Mark != EpisodeMark.None && !MarkOnPoster) { <div class="poster-mark"><EpisodeBadge Mark="Mark" /></div> }
     @* The same menu as a long press or right-click, for people who don't know about those. Plain JS: it opens the
        menu for this card's data-ctx without following the card's link. *@
     <button type="button" class="poster-more" aria-label="@($"More for {Media.Title}")" title="More"
@@ -74,6 +76,11 @@
     [Parameter] public string? PersonHref { get; set; }
     /// <summary>A premiere/finale badge for an episode's card (recently watched, friends' activity).</summary>
     [Parameter] public EpisodeMark Mark { get; set; }
+    /// <summary>Shows Mark ("Season finale") in the poster's top corner instead of a line under it.</summary>
+    [Parameter] public bool MarkOnPoster { get; set; }
+    /// <summary>A short label in the poster's bottom corner ("4h", "Nov 19"), e.g. when it was watched; CornerTitle is its tooltip.</summary>
+    [Parameter] public string? Corner { get; set; }
+    [Parameter] public string? CornerTitle { get; set; }
     /// <summary>False when Detail is an episode title the viewer hasn't seen: it's blurred if they hide spoilers.</summary>
     [Parameter] public bool DetailSeen { get; set; } = true;
     /// <summary>Hover text for the line under the title (e.g. the exact date behind "3d ago").</summary>

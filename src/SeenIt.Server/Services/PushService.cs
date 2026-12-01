@@ -175,16 +175,18 @@ public class PushWorker(IServiceScopeFactory scopes, ILogger<PushWorker> log) : 
             if (due.Count == 0) continue;
 
             // Things people do (not releases) go out straight away.
-            foreach (var n in due.Where(n => n.RecommendationId is not null || n.WatchedRecommendationId is not null || n.Kind is AlertKind.WatchedWith or AlertKind.Poll))
+            foreach (var n in due.Where(n => n.RecommendationId is not null || n.WatchedRecommendationId is not null || n.Kind is AlertKind.WatchedWith or AlertKind.Poll or AlertKind.Follower))
             {
                 await push.SendAsync(g.Key, n.Kind == AlertKind.Poll ? new PushPayload(n.Title, n.Detail ?? "", $"polls/{n.PollId}", $"poll-{n.Id:N}")
+                    : n.Kind == AlertKind.Follower ? new PushPayload(n.Title, n.Detail ?? "Tap to see their profile",
+                        n.Detail is not null ? "friends?tab=followers" : await FollowerHrefAsync(db, n.FromUserId, ct), $"follower-{n.Id:N}")
                     : n.WatchedRecommendationId is not null || n.Kind == AlertKind.WatchedWith
                     ? new PushPayload(n.Title, n.Detail ?? "", Fmt(n), $"{(n.Kind == AlertKind.WatchedWith ? "with" : "rec-watched")}-{n.Id:N}")
                     : new PushPayload(n.Title, n.Detail is { } note ? $"“{note}”" : "Recommended to you", "recommendations", $"rec-{n.Id:N}"), ct);
                 n.PushedAt = now;
             }
 
-            var releases = due.Where(n => n.RecommendationId is null && n.WatchedRecommendationId is null && n.Kind is not (AlertKind.WatchedWith or AlertKind.Poll)).ToList();
+            var releases = due.Where(n => n.RecommendationId is null && n.WatchedRecommendationId is null && n.Kind is not (AlertKind.WatchedWith or AlertKind.Poll or AlertKind.Follower)).ToList();
             if (releases.Count == 0) continue;
             var zone = ReviewService.Zone(people.GetValueOrDefault(g.Key)?.TimeZone);
             var local = TimeZoneInfo.ConvertTime(now, zone);
@@ -212,6 +214,9 @@ public class PushWorker(IServiceScopeFactory scopes, ILogger<PushWorker> log) : 
         : n.Detail is { Length: > 0 } d && d != "Out today" ? d : "Out today";
 
     /// <summary>The page a notification opens, relative to the site.</summary>
+    private static async Task<string> FollowerHrefAsync(AppDbContext db, Guid? id, CancellationToken ct) =>
+        await db.Users.Where(u => u.Id == id).Select(u => u.UserName).FirstOrDefaultAsync(ct) is { } name ? $"u/{Uri.EscapeDataString(name)}" : "friends?tab=followers";
+
     private static string Fmt(Notification n) => n.Type switch
     {
         MediaType.Episode => $"show/{n.TmdbId}/season/{n.SeasonNumber}/episode/{n.EpisodeNumber}",

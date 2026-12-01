@@ -961,9 +961,12 @@ public static class ApiEndpoints
             s.SeenByAsync(p.UserId(), type, id, season, episode, ct));
         g.MapGet("/following", async (ClaimsPrincipal p, SocialService s, CancellationToken ct) => (await s.ConnectionsAsync(p.UserId(), ct)).Following);
         g.MapGet("/followers", async (ClaimsPrincipal p, SocialService s, CancellationToken ct) => (await s.ConnectionsAsync(p.UserId(), ct)).Followers);
-        g.MapPost("/follow/{name}", async (string name, ClaimsPrincipal p, SocialService s, ActivityService a, CancellationToken ct) =>
+        g.MapPost("/follow/{name}", async (string name, ClaimsPrincipal p, SocialService s, ActivityService a, AppDbContext db, LiveHub live, CancellationToken ct) =>
         {
+            var me = p.UserId(); var norm = name.Trim().ToUpperInvariant();
+            var already = await db.Follows.AnyAsync(f => f.FollowerId == me && db.Users.Any(u => u.Id == f.FolloweeId && u.NormalizedUserName == norm), ct);
             if (await s.FollowAsync(p.UserId(), name, true, ct) is not { } result) return Results.NotFound();
+            if (!already) await FollowAlerts.AddAsync(db, live, me, name, result.Requested, ct);
             await a.LogAsync(p, ActivityKind.Follow, detail: result.Requested ? $"{name} (requested)" : name, undo: new UndoData(User: name));
             return Results.Ok(result);
         });

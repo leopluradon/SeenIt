@@ -41,8 +41,41 @@ public class AlertDeliveryTests
 
         var alerts = new ReleaseAlertService(db, null!, null!, new ConfigurationBuilder().Build(), NullLogger<ReleaseAlertService>.Instance);
         var list = await alerts.ListAsync(user, default);
-        Assert.Equal(["Episode", "Poll", "RecWatched", "Recommendation", "WatchedWith"], list.Items.Select(i => i.Title).Order(StringComparer.Ordinal));   // Movie is push-only, Person off
-        Assert.Equal(5, list.Unread);
-        Assert.Equal(5, await alerts.UnreadAsync(user, default));
+        Assert.Equal(["Episode", "Follower", "Poll", "RecWatched", "Recommendation", "WatchedWith"], list.Items.Select(i => i.Title).Order(StringComparer.Ordinal));   // Movie is push-only, Person off
+        Assert.Equal(6, list.Unread);
+        Assert.Equal(6, await alerts.UnreadAsync(user, default));
+    }
+
+    [Fact]
+    public async Task Being_followed_alerts_you_once_per_follower()
+    {
+        var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
+        Guid sam = Guid.NewGuid(), poke = Guid.NewGuid(), kim = Guid.NewGuid();
+        db.Users.AddRange(new AppUser { Id = sam, UserName = "sam", NormalizedUserName = "SAM", TimeZone = "UTC" },
+            new AppUser { Id = poke, UserName = "pokeguy", NormalizedUserName = "POKEGUY" },
+            new AppUser { Id = kim, UserName = "kim", NormalizedUserName = "KIM" });
+        db.FollowRequests.Add(new FollowRequest { RequesterId = kim, TargetId = sam });
+        await db.SaveChangesAsync();
+        var live = new LiveHub();
+        await FollowAlerts.AddAsync(db, live, poke, "sam", requested: false, default);
+        await FollowAlerts.AddAsync(db, live, kim, "sam", requested: true, default);
+
+        var alerts = new ReleaseAlertService(db, null!, null!, new ConfigurationBuilder().Build(), NullLogger<ReleaseAlertService>.Instance);
+        var list = await alerts.ListAsync(sam, default);
+        Assert.Equal(2, list.Unread);
+        var p = list.Items.Single(i => i.From?.UserName == "pokeguy");
+        Assert.Equal("pokeguy followed you", p.Title);
+        Assert.False(p.FollowRequest);
+        var k = list.Items.Single(i => i.From?.UserName == "kim");
+        Assert.Equal("kim asked to follow you", k.Title);
+        Assert.True(k.FollowRequest);
+
+        // Unfollow and follow again: the same alert comes back as new, not a second one.
+        foreach (var n in db.Notifications) n.ReadAt = DateTimeOffset.UtcNow;
+        await db.SaveChangesAsync();
+        await FollowAlerts.AddAsync(db, live, poke, "sam", requested: false, default);
+        list = await alerts.ListAsync(sam, default);
+        Assert.Equal(2, list.Items.Count);
+        Assert.Equal(1, list.Unread);
     }
 }

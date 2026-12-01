@@ -260,6 +260,20 @@ public static class Fmt
     /// <summary>A wait in days, said naturally: "same day", "3 days", "4 months", "2 years".</summary>
     public static string WaitDays(int d) => d switch { 0 => "same day", 1 => "1 day", < 60 => $"{d} days", < 730 => $"{Math.Round(d / 30.4)} months", _ => $"{Math.Round(d / 365.25)} years" };
 
+    /// <summary>A compact "how long ago" for a corner label: 5m, 4h, 3d, then Nov 19 (with the year if it's not this one).</summary>
+    public static string Ago(DateTimeOffset when)
+    {
+        if (WatchDates.IsUnknown(when)) return "?";
+        var d = DateTimeOffset.Now - when;
+        var local = when.ToLocalTime();
+        if (d.TotalMinutes < -1) return local.ToString(local.Year == DateTime.Now.Year ? "MMM d" : "MMM d, yyyy");
+        if (d.TotalMinutes < 1) return "now";
+        if (d.TotalHours < 1) return $"{(int)d.TotalMinutes}m";
+        if (d.TotalDays < 1) return $"{(int)d.TotalHours}h";
+        if (d.TotalDays < 7) return $"{(int)d.TotalDays}d";
+        return local.ToString(local.Year == DateTime.Now.Year ? "MMM d" : "MMM d, yyyy");
+    }
+
     public static string Relative(DateTimeOffset when)
     {
         if (WatchDates.IsUnknown(when)) return "date unknown";

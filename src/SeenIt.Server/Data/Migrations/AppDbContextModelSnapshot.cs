@@ -1042,6 +1042,9 @@ namespace SeenIt.Server.Data.Migrations
                     b.Property<int?>("EpisodeNumber")
                         .HasColumnType("integer");
 
+                    b.Property<Guid?>("FromUserId")
+                        .HasColumnType("uuid");
+
                     b.Property<int>("Kind")
                         .HasColumnType("integer");
 
@@ -1082,6 +1085,8 @@ namespace SeenIt.Server.Data.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("FromUserId");
+
                     b.HasIndex("PushedAt")
                         .HasFilter("\"PushedAt\" IS NULL");
 
@@ -1091,10 +1096,10 @@ namespace SeenIt.Server.Data.Migrations
 
                     b.HasIndex("UserId", "CreatedAt");
 
-                    b.HasIndex("UserId", "Type", "TmdbId", "SeasonNumber", "EpisodeNumber", "RecommendationId", "WatchedRecommendationId")
+                    b.HasIndex("UserId", "Type", "TmdbId", "SeasonNumber", "EpisodeNumber", "RecommendationId", "WatchedRecommendationId", "PollId", "FromUserId")
                         .IsUnique();
 
-                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("UserId", "Type", "TmdbId", "SeasonNumber", "EpisodeNumber", "RecommendationId", "WatchedRecommendationId"), false);
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("UserId", "Type", "TmdbId", "SeasonNumber", "EpisodeNumber", "RecommendationId", "WatchedRecommendationId", "PollId", "FromUserId"), false);
 
                     b.ToTable("Notifications");
                 });
@@ -2155,6 +2160,11 @@ namespace SeenIt.Server.Data.Migrations
 
             modelBuilder.Entity("SeenIt.Server.Data.Notification", b =>
                 {
+                    b.HasOne("SeenIt.Server.Data.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("FromUserId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
                     b.HasOne("SeenIt.Server.Data.Recommendation", null)
                         .WithMany()
                         .HasForeignKey("RecommendationId")

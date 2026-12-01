@@ -42,11 +42,12 @@ else if (data is not null)
             <div class="mini-list">
                 @foreach (var n in day)
                 {
-                    <a class="mini-item @(n.Read ? "" : "unread")" href="@(n.PollId is { } pid ? $"polls/{pid}" : n.Recommendation ? "recommendations" : n.Type == MediaType.Episode ? Fmt.EpisodeHref(n.TmdbId, n.SeasonNumber, n.EpisodeNumber) : Fmt.Href(n.Type, n.TmdbId))" @key="n.Id">
-                        <img src="@Img.Poster(n.PosterPath, "w92")" alt="" loading="lazy" />
+                    <a class="mini-item @(n.Read ? "" : "unread")" href="@(n.From is { } who ? (n.FollowRequest ? "friends?tab=followers" : Fmt.UserHref(who.UserName)) : n.PollId is { } pid ? $"polls/{pid}" : n.Recommendation ? "recommendations" : n.Type == MediaType.Episode ? Fmt.EpisodeHref(n.TmdbId, n.SeasonNumber, n.EpisodeNumber) : Fmt.Href(n.Type, n.TmdbId))" @key="n.Id">
+                        @if (n.From is { } person) { <span class="notif-avatar"><Avatar Name="@person.Name" Url="@person.Avatar" Class="avatar-notif" /></span> }
+                        else { <img src="@Img.Poster(n.PosterPath, "w92")" alt="" loading="lazy" /> }
                         <div>
                             <div class="mini-title"><TitleLink Href="@(n.Type == MediaType.Episode && !n.Recommendation ? $"show/{n.TmdbId}" : null)">@n.Title</TitleLink></div>
-                            <div class="muted small">@if (n.PollId is not null) { <span>@n.Detail</span> } else if (n.RecommendationWatched) { <span>@n.Detail</span> } else if (n.Recommendation) { <span>@(n.Detail ?? "Recommended to you")</span> } else if (n.Type == MediaType.Episode) { <Spoiler>@n.Detail</Spoiler> <EpisodeBadge Mark="n.Mark" /> } else { <span>@(n.Detail is { Length: > 0 } d && d != "Out today" ? d : "Movie release")</span> }</div>
+                            <div class="muted small">@if (n.From is { } fol) { <span>@(n.FollowRequest ? "Approve or decline in Friends" : fol.Following ? "You follow each other" : "Tap to see their profile and follow back")</span> } else if (n.PollId is not null) { <span>@n.Detail</span> } else if (n.RecommendationWatched) { <span>@n.Detail</span> } else if (n.Recommendation) { <span>@(n.Detail ?? "Recommended to you")</span> } else if (n.Type == MediaType.Episode) { <Spoiler>@n.Detail</Spoiler> <EpisodeBadge Mark="n.Mark" /> } else { <span>@(n.Detail is { Length: > 0 } d && d != "Out today" ? d : "Movie release")</span> }</div>
                         </div>
                         @if (!n.Read) { <span class="pill pill-sm">New</span> }
                     </a>
@@ -61,7 +62,7 @@ else if (data is not null)
 
     // Filters: a kind of alert, only new ones, a title.
     private static readonly (string Key, string Label)[] Kinds =
-        [("", "All"), ("episode", "Episodes"), ("movie", "Movies"), ("show", "New series"), ("rec", "Recommended to me"), ("recwatched", "Friends watched my picks"), ("poll", "Movie nights")];
+        [("", "All"), ("episode", "Episodes"), ("movie", "Movies"), ("show", "New series"), ("rec", "Recommended to me"), ("recwatched", "Friends watched my picks"), ("poll", "Movie nights"), ("follower", "New followers")];
     private string kind = "";
     private bool newOnly;
     private List<FilterChip> Chips =>
@@ -70,7 +71,7 @@ else if (data is not null)
         .. newOnly ? [new FilterChip("New only", () => Set(() => newOnly = false))] : Array.Empty<FilterChip>(),
     ];
     private string find = "";
-    private static string KindOf(NotificationDto n) => n.PollId is not null ? "poll" : n.RecommendationWatched ? "recwatched" : n.Recommendation ? "rec"
+    private static string KindOf(NotificationDto n) => n.From is not null ? "follower" : n.PollId is not null ? "poll" : n.RecommendationWatched ? "recwatched" : n.Recommendation ? "rec"
         : n.Type switch { MediaType.Episode => "episode", MediaType.Movie => "movie", _ => "show" };
     private bool Matches(NotificationDto n) => (kind == "" || KindOf(n) == kind) && (!newOnly || !n.Read)
         && (find.Trim() is not { Length: > 0 } f || n.Title.Contains(f, StringComparison.OrdinalIgnoreCase) || n.Detail?.Contains(f, StringComparison.OrdinalIgnoreCase) == true);

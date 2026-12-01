@@ -94,7 +94,7 @@ public enum ScoreSpoilers { Off, Unwatched, Always }
 public enum WatchlistOnWatch { Remove, Ask, Keep }
 /// <summary>The kinds of alert, each with its own delivery setting (UserPrefs.Alerts). Stored on each alert as a number:
 /// add new kinds at the end.</summary>
-public enum AlertKind { Episode, Movie, Person, Recommendation, RecWatched, WatchedWith, Poll }
+public enum AlertKind { Episode, Movie, Person, Recommendation, RecWatched, WatchedWith, Poll, Follower }
 /// <summary>How an alert reaches you: in the alerts list (and bell), as a push notification, both, or not at all.</summary>
 public enum AlertDelivery { Both, Alert, Push, Off }
 /// <summary>What an open page does when something of yours changes elsewhere (another tab or device, Jellyfin...).</summary>
@@ -251,6 +251,7 @@ public record UserPrefs(
         (AlertKind.RecWatched, "Someone watched your recommendation", "\"Sam watched Heat\", or started a show you sent them."),
         (AlertKind.WatchedWith, "Logged with you", "When a friend marks something watched together with you, which adds it to your history too."),
         (AlertKind.Poll, "Movie nights", "When a friend asks you to vote on what to watch, and when their poll picks a winner."),
+        (AlertKind.Follower, "New followers", "When someone follows you, or asks to."),
     ];
 
     public UserPrefs Clean() => this with
@@ -1088,7 +1089,9 @@ public record NotificationDto(Guid Id, MediaType Type, int TmdbId, int? SeasonNu
     string? PosterPath, DateOnly Day, bool Read, bool Recommendation = false,   // Recommendation: Title is "Sam recommends Heat", Detail their note
     bool RecommendationWatched = false,    // "Sam watched Heat": someone watched a title you recommended them
     Guid? PollId = null,                   // a movie night poll you're in (opens polls/{id})
-    EpisodeMark Mark = EpisodeMark.None);
+    EpisodeMark Mark = EpisodeMark.None,
+    UserCard? From = null,                 // "pokeguy followed you": who (opens their profile)
+    bool FollowRequest = false);           // ...and they're still waiting for you to approve (opens Friends → Followers)
 public record NotificationsDto(IReadOnlyList<NotificationDto> Items, int Unread);
 /// <summary>Push notifications: whether the server can send them, and the key a browser subscribes with.</summary>
 public record PushConfigDto(bool Enabled, string? PublicKey, IReadOnlyList<PushDeviceDto> Devices);

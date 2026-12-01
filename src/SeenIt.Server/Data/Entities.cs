@@ -617,6 +617,8 @@ public class Notification
     public Guid? WatchedRecommendationId { get; set; }
     /// <summary>Set for a movie night poll you're asked to (or that picked its winner): opens polls/{id}.</summary>
     public Guid? PollId { get; set; }
+    /// <summary>Set for a new follower (or follow request): who it is.</summary>
+    public Guid? FromUserId { get; set; }
     /// <summary>Which kind of alert this is; each kind has its own delivery setting (alert list, push, both, off).</summary>
     public AlertKind Kind { get; set; }
     /// <summary>When it went out as a push notification (or was skipped: no devices, too old). Null = not yet.</summary>

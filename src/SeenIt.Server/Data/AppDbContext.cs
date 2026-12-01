@@ -214,6 +214,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
         {
             e.HasOne<Recommendation>().WithMany().HasForeignKey(x => x.RecommendationId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<Recommendation>().WithMany().HasForeignKey(x => x.WatchedRecommendationId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<AppUser>().WithMany().HasForeignKey(x => x.FromUserId).OnDelete(DeleteBehavior.Cascade);
         });
         b.Entity<PersonFollow>(e =>
         {
@@ -264,8 +265,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
         b.Entity<Notification>(e =>
         {
             // One release alert per title/episode, but a recommendation of it, or a friend watching one you
-            // recommended, are separate alerts about the same title.
-            e.HasIndex(x => new { x.UserId, x.Type, x.TmdbId, x.SeasonNumber, x.EpisodeNumber, x.RecommendationId, x.WatchedRecommendationId })
+            // recommended, are separate alerts about the same title; so are each poll's and each follower's.
+            e.HasIndex(x => new { x.UserId, x.Type, x.TmdbId, x.SeasonNumber, x.EpisodeNumber, x.RecommendationId, x.WatchedRecommendationId, x.PollId, x.FromUserId })
                 .IsUnique().AreNullsDistinct(false);
             e.HasIndex(x => new { x.UserId, x.CreatedAt });
             e.HasIndex(x => x.PushedAt).HasFilter("\"PushedAt\" IS NULL");   // the push worker's queue

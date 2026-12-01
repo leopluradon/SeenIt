@@ -2158,3 +2158,12 @@ img.avatar.avatar-img.more-avatar { width: 48px; height: 48px; }
 .review-with-poster .mini-title { font-weight: 700; color: var(--text); }
 .history-diary { display: block; font-style: italic; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .upnext-more { flex-shrink: 0; color: var(--muted); }
+/* A new follower in Notifications: their avatar where a poster would be. */
+.notif-avatar { width: 44px; height: 66px; flex-shrink: 0; display: grid; place-items: center; }
+.mini-item .notif-avatar .avatar-notif { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; font-size: 1.1rem; display: grid; place-items: center; }
+/* Labels on the poster itself (Recently watched): when, bottom right; "Season finale", top left. */
+.poster-corner { position: absolute; bottom: 6px; right: 6px; background: rgba(0, 0, 0, .78); color: #fff; font-size: .7rem; font-weight: 700; padding: 1px 7px; border-radius: 999px; white-space: nowrap; }
+.poster-epmark { position: absolute; top: 6px; left: 6px; }
+.poster-epmark .ep-badge { background: rgba(0, 0, 0, .78); box-shadow: 0 1px 4px rgba(0, 0, 0, .4); }
+.poster-epmark .ep-badge-finale { color: #ff8a8a; }
+.poster-epmark .ep-badge-premiere { color: #9fbfff; }
