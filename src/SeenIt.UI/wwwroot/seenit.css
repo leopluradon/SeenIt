@@ -2170,3 +2170,8 @@ img.avatar.avatar-img.more-avatar { width: 48px; height: 48px; }
 /* No line under the title (a movie in Recently watched): ⋯ sits on the title's last line, so keep text clear of it. */
 .poster-sub:empty { display: none; }
 .poster-card:has(.poster-sub:empty) .poster-title { padding-right: 26px; }
+/* On a poster the badge says just Premiere / Finale; a series premiere or finale is a filled badge. Never wider than the poster. */
+.poster-epmark { right: 6px; }
+.poster-epmark .ep-badge { max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: top; }
+.poster-epmark .ep-badge-series-premiere { background: #4f8cff; color: #fff; }
+.poster-epmark .ep-badge-series-finale { background: var(--accent); color: var(--on-accent); }
