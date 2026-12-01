@@ -96,9 +96,18 @@
                     @if (reviewLinks.Count > 0)
                     {
                         <section class="review-banner">
-                            <Icon Name="chart" Size="22" />
                             <div class="review-banner-links">
-                                @foreach (var (href, text) in reviewLinks) { <a href="@href">@text <Icon Name="chevron-right" Size="16" /></a> }
+                                @foreach (var r in reviewLinks)
+                                {
+                                    <a class="review-tile" href="@r.Href">
+                                        <span class="review-tile-icon"><Icon Name="@r.Icon" Size="20" /></span>
+                                        <span class="review-tile-text">
+                                            <span class="review-tile-kicker">@r.Kicker @if (r.Fresh) { <span class="pill pill-sm review-tile-new">New</span> }</span>
+                                            <span class="review-tile-title">@r.Title</span>
+                                        </span>
+                                        <Icon Name="chevron-right" Size="18" />
+                                    </a>
+                                }
                             </div>
                             <HideButton OnHide='() => Hide("review")' />
                         </section>
@@ -348,7 +357,7 @@
     private bool Fresh => dash is { UpNext.Count: 0, RecentHistory.Count: 0 } && !hidden.Contains("upnext");
     private bool signedIn, customizeOpen;
     private HashSet<string> hidden = [];
-    private List<(string Href, string Text)> reviewLinks = [];
+    private List<(string Href, string Kicker, string Title, string Icon, bool Fresh)> reviewLinks = [];
     private bool reviewLoaded, nowLoaded, nowCastLoaded;
 
     // Skeletons. Sections that hide when empty (To rate, On this day, Friends…) only get one if they had something
@@ -600,13 +609,13 @@
         var today = DateTime.Today;
         var last = today.AddMonths(-1);
         if (today.Day <= 10 && Has(last.Year, last.Month))
-            reviewLinks.Add(($"review/{last.Year}/{last.Month}", $"Your {last:MMMM} in review is ready"));
+            reviewLinks.Add(($"review/{last.Year}/{last.Month}", last.ToString(last.Year == today.Year ? "MMMM" : "MMMM yyyy"), "Your month in review", "calendar", true));
         else if (Has(today.Year, today.Month))
-            reviewLinks.Add(($"review/{today.Year}/{today.Month}", $"Your {today:MMMM} so far"));
+            reviewLinks.Add(($"review/{today.Year}/{today.Month}", $"{today:MMMM} so far", "Your month in review", "calendar", false));
         if (today.Month == 1 && periods.Any(p => p.Year == today.Year - 1))
-            reviewLinks.Add(($"review/{today.Year - 1}", $"Your {today.Year - 1} in review"));
+            reviewLinks.Add(($"review/{today.Year - 1}", $"{today.Year - 1}", "Your year in review", "chart", true));
         else if (today.Month == 12 && periods.Any(p => p.Year == today.Year))
-            reviewLinks.Add(($"review/{today.Year}", $"Your {today.Year} so far"));
+            reviewLinks.Add(($"review/{today.Year}", $"{today.Year} so far", "Your year in review", "chart", false));
     }
 
     private Task Hide(string key) => Toggle(key, false);

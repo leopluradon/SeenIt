@@ -567,10 +567,21 @@ a.cast { color: var(--text); }
 .section-tools { display: flex; align-items: center; gap: 4px; }
 .section-hide { width: 30px; height: 30px; color: var(--muted); opacity: .6; }
 .section-hide:hover { opacity: 1; }
-.review-banner { display: flex; align-items: center; gap: 14px; margin: 4px 0 8px; padding: 14px 16px; border-radius: var(--radius);
-    background: linear-gradient(110deg, rgba(var(--accent-rgb), .22), rgba(var(--accent-3-rgb), .16)); border: 1px solid rgba(var(--accent-rgb), .35); color: var(--accent-hover); }
-.review-banner-links { flex: 1; display: flex; flex-wrap: wrap; gap: 6px 22px; }
-.review-banner-links a { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; color: var(--text); }
+/* Home: month/year in review, as a row of tiles. */
+.review-banner { display: flex; align-items: flex-start; gap: 6px; margin: 4px 0 8px; }
+.review-banner-links { flex: 1; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 10px; }
+.review-tile { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: var(--radius); color: var(--text);
+    background: linear-gradient(110deg, rgba(var(--accent-rgb), .20), rgba(var(--accent-3-rgb), .14)); border: 1px solid rgba(var(--accent-rgb), .30);
+    transition: border-color .15s, transform .15s; }
+.review-tile:hover { border-color: rgba(var(--accent-rgb), .6); transform: translateY(-1px); }
+.review-tile > svg:last-child { color: var(--muted); flex-shrink: 0; }
+.review-tile-icon { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; flex-shrink: 0;
+    background: rgba(var(--accent-rgb), .22); color: var(--accent-hover); }
+.review-tile-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.review-tile-kicker { font-size: .74rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--accent-hover); display: flex; align-items: center; gap: 6px; }
+.review-tile-new { text-transform: none; letter-spacing: 0; background: var(--accent); color: var(--on-accent); }
+.review-tile-title { font-weight: 700; font-size: 1rem; }
+.review-banner .section-hide { margin-top: 4px; }
 .tab-editor { display: flex; flex-direction: column; gap: 6px; max-width: 420px; margin-bottom: 12px; }
 .tab-row { display: flex; align-items: center; gap: 10px; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 4px 6px 4px 12px; }
 .tab-row > span:first-of-type { flex: 1; font-weight: 600; }
@@ -2125,7 +2136,7 @@ img.avatar.avatar-img.more-avatar { width: 48px; height: 48px; }
 .skel-inline { width: 7em; }
 
 /* Home sections still loading (HomeSkeleton): each in its own shape. */
-.home-skel-banner { height: 54px; border-radius: var(--radius); margin: 4px 0 8px; }
+.home-skel-banner { height: 64px; border-radius: var(--radius); margin: 4px 0 8px; }
 .home-skel-now { height: 104px; border-radius: var(--radius); }
 .home-skel-cast { width: 112px; height: 140px; border-radius: var(--radius); }
 .home-skel .cast .skel-lines { margin-top: 8px; }
