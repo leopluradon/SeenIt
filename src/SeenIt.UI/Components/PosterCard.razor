@@ -22,6 +22,7 @@
                 @if (Media.OnWatchlist == true) { <span class="poster-mark-list" title="On your watchlist"><Icon Name="bookmark" Size="12" /></span> }
             </span>
         }
+        @if (Person is not null && PersonAvatar is not null) { <span class="poster-person" title="@Person"><Avatar Name="@Person" Url="@PersonAvatar" Class="avatar-poster" /></span> }
         @if (Corner is not null) { <span class="poster-corner" title="@CornerTitle">@Corner</span> }
         @if (MarkOnPoster && Mark != EpisodeMark.None) { <span class="poster-epmark"><EpisodeBadge Mark="Mark" /></span> }
         @if (ShowScore && ScoreText is { } score) { <span class="poster-score" title="@ScoreSource"><ScoreSpoiler>@score</ScoreSpoiler></span> }
@@ -41,9 +42,14 @@
        menu for this card's data-ctx without following the card's link. *@
     <button type="button" class="poster-more" aria-label="@($"More for {Media.Title}")" title="More"
             onclick="event.preventDefault(); event.stopPropagation(); seenit.openMenuFor(this)"><Icon Name="more" Size="16" /></button>
-    <div class="poster-sub" title="@SubTitle">
-        @if (Person is not null) { <TitleLink Href="@PersonHref" Title="@($"{Person}'s profile")">@Person</TitleLink><span> · </span> }
-        @if (Sub is not null) { @Sub }
+    <div class="poster-sub @(Person is not null ? "poster-sub-person" : "")" title="@SubTitle">
+        @if (Person is not null)
+        {
+            @* Friends' activity: "S02E02 · Sam" on one line; a long name is cut short, never the episode. *@
+            @if (Sub is { Length: > 0 }) { @Sub<span> · </span> }
+            <TitleLink Href="@PersonHref" Title="@($"{Person}'s profile")">@Person</TitleLink>
+        }
+        else if (Sub is not null) { @Sub }
         else { @(Media.Year?.ToString() ?? "")<span class="dot-sep">@(Media.Type == MediaType.Movie ? "Movie" : "TV")</span> }
     </div>
 </a>
@@ -78,6 +84,8 @@
     [Parameter] public EpisodeMark Mark { get; set; }
     /// <summary>Shows Mark ("Season finale") in the poster's top corner instead of a line under it.</summary>
     [Parameter] public bool MarkOnPoster { get; set; }
+    /// <summary>Person's avatar, in the poster's bottom-left corner (their name can get cut short under it).</summary>
+    [Parameter] public string? PersonAvatar { get; set; }
     /// <summary>A short label in the poster's bottom corner ("4h", "Nov 19"), e.g. when it was watched; CornerTitle is its tooltip.</summary>
     [Parameter] public string? Corner { get; set; }
     [Parameter] public string? CornerTitle { get; set; }

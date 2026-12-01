@@ -2174,3 +2174,6 @@ img.avatar.avatar-img.more-avatar { width: 48px; height: 48px; }
 .poster-epmark { right: 6px; }
 .poster-epmark .ep-badge { max-width: 100%; white-space: normal; font-size: .64rem; letter-spacing: 0; line-height: 1.3; padding: 1px 6px; border-radius: 8px; vertical-align: top; }
 .poster-epmark .ep-badge-series-finale { background: var(--accent); color: var(--on-accent); }
+.poster-sub-person { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.poster-person { position: absolute; bottom: 6px; left: 6px; border-radius: 50%; box-shadow: 0 1px 4px rgba(0, 0, 0, .6); }
+.poster .poster-person .avatar-poster { width: 24px; height: 24px; border-radius: 50%; font-size: .72rem; display: grid; place-items: center; border: 2px solid rgba(0, 0, 0, .6); object-fit: cover; }
