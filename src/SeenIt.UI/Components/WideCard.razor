@@ -1,23 +1,24 @@
 @* A wide (16:9) card for Recently watched and Friends' activity: the episode's still (the show's or movie's backdrop
    if there's none), with the title and episode written on it. When it was watched sits in the top-right corner, a
    premiere/finale badge in the top-left; on a friend's play, their avatar sits by the title. One card can stand for
-   several episodes watched in a row (PlayGroup). Someone else's episode you haven't seen is a spoiler: its still and
-   name are blurred if you hide spoilers. *@
+   several episodes watched in a row (PlayGroup). Someone else's episode you haven't seen is a spoiler: if you hide
+   spoilers it shows the show's backdrop instead of its still, and its name is blurred. *@
+@inject SessionState Session
 @{
     var h = Group.Latest;
     var seen = h.YouWatched ?? true;
     var isEpisode = h.Type == MediaType.Episode;
     var href = isEpisode ? (Group.Grouped ? $"show/{h.TmdbId}" : Fmt.EpisodeHref(h.TmdbId, h.SeasonNumber, h.EpisodeNumber)) : Fmt.Href(h.Type, h.TmdbId);
     var ctx = Group.Grouped ? Menu.Title(MediaType.Show, h.TmdbId, h.Title, h.PosterPath) : Menu.Play(h, Mine);
-    var still = isEpisode ? Img.Still(h.StillPath) : null;
+    // Someone else's episode you haven't seen, with spoilers hidden: the show's backdrop instead of its still.
+    var still = isEpisode && (seen || Session.Me is not { HideSpoilers: true }) ? Img.Still(h.StillPath) : null;
     var wide = still ?? Img.Backdrop(h.BackdropPath, "w300") ?? Img.Poster(h.PosterPath, "w342");
 }
 <a class="wide-card" href="@href" data-ctx="@ctx" title="@h.Title">
     <div class="wide-img @(still is null && h.BackdropPath is null ? "wide-img-poster" : "")">
         @if (wide is not null)
         {
-            @if (still is not null) { <Spoiler Image="true" Watched="seen"><img src="@still" alt="" loading="lazy" decoding="async" /></Spoiler> }
-            else { <img src="@wide" alt="" loading="lazy" decoding="async" /> }
+            <img src="@wide" alt="" loading="lazy" decoding="async" />
         }
         <div class="wide-fade"></div>
         @if (Group.Mark != EpisodeMark.None) { <span class="wide-badge"><EpisodeBadge Mark="Group.Mark" /></span> }
@@ -30,7 +31,7 @@
             <div class="wide-lines">
                 <div class="wide-title"><TitleLink Href="@(isEpisode && !Group.Grouped ? $"show/{h.TmdbId}" : null)" Title="@($"Go to {h.Title}")">@h.Title</TitleLink></div>
                 <div class="wide-sub">
-                    @if (Group.Who is { } person) { <span class="wide-who">@person.Name</span><span> · </span> }
+                    @if (Group.Who is { } person) { <TitleLink Href="@Fmt.UserHref(person.UserName)" Title="@($"{person.Name}'s profile")"><span class="wide-who">@person.Name</span></TitleLink><span> · </span> }
                     @if (!isEpisode) { <span>Movie</span> }
                     else if (Group.Grouped) { <span>@Group.Episodes() · @Group.Count episodes</span> }
                     else

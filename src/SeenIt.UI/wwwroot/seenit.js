@@ -738,3 +738,12 @@ document.addEventListener('keydown', e => {
     window.addEventListener('popstate', () => { back = true; });
     window.seenit.cameBack = () => back;
 })();
+
+// Middle-click on a name inside a card (TitleLink) opens where the name goes in a new tab, not the card's own link.
+document.addEventListener('auxclick', e => {
+    const t = e.button === 1 && e.target.closest ? e.target.closest('.title-link[data-href]') : null;
+    if (!t) return;
+    e.preventDefault();
+    e.stopPropagation();
+    window.open(new URL(t.dataset.href, document.baseURI).href, '_blank', 'noopener');
+}, true);

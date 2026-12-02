@@ -1,10 +1,12 @@
 @* A show's name inside a card that links somewhere else (an episode): clicking the name opens the show,
-   anywhere else on the card still follows the card's own link. Links can't nest, so this one navigates itself. *@
+   anywhere else on the card still follows the card's own link. Links can't nest, so this one navigates itself,
+   including Ctrl/⌘/Shift-click (and middle-click, in seenit.js) into a new tab, like a real link. *@
 @inject NavigationManager Nav
+@inject IJSRuntime Js
 @if (Href is null) { @ChildContent }
 else
 {
-    <span class="title-link" role="link" tabindex="0" title="@Title"
+    <span class="title-link" role="link" tabindex="0" title="@Title" data-href="@Href"
           @onclick="Go" @onclick:preventDefault @onclick:stopPropagation
           @onkeydown="Key" @onkeydown:stopPropagation>@ChildContent</span>
 }
@@ -14,6 +16,19 @@ else
     [Parameter] public string? Title { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
-    private void Go() => Nav.NavigateTo(Href!);
-    private void Key(KeyboardEventArgs e) { if (e.Key is "Enter") Go(); }
+    private async Task Go(MouseEventArgs e)
+    {
+        if (e.CtrlKey || e.MetaKey || e.ShiftKey) await NewTab();
+        else Nav.NavigateTo(Href!);
+    }
+
+    // Middle-click is seenit.js's (an auxclick listener), so the card's own link doesn't open as well.
+
+    private async Task NewTab()
+    {
+        try { await Js.InvokeVoidAsync("open", Nav.ToAbsoluteUri(Href!).ToString(), "_blank", "noopener"); }
+        catch (JSException) { Nav.NavigateTo(Href!); }
+    }
+
+    private void Key(KeyboardEventArgs e) { if (e.Key is "Enter") Nav.NavigateTo(Href!); }
 }
