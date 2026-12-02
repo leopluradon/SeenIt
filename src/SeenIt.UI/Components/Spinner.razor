@@ -5,7 +5,7 @@
 {
     case "grid":
         <div class="poster-grid" role="status" aria-label="Loading">
-            @for (var i = 0; i < 12; i++) { <div class="poster-card skeleton"></div> }
+            @for (var i = 0; i < 24; i++) { <div class="poster-card skeleton"></div> }
         </div>
         break;
     case "list":
@@ -20,7 +20,7 @@
         </div>
         break;
     case "cards":   // list cards (Lists)
-        <div class="list-grid" role="status" aria-label="Loading">@for (var i = 0; i < 4; i++) { <div class="skeleton skel-card"></div> }</div>
+        <div class="list-grid" role="status" aria-label="Loading">@for (var i = 0; i < 8; i++) { <div class="skeleton skel-card"></div> }</div>
         break;
     case "panels":   // stat panels (Stats)
         <div class="skel-panels" role="status" aria-label="Loading">@for (var i = 0; i < 3; i++) { <div class="skeleton skel-panel"></div> }</div>

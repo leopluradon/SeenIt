@@ -10,29 +10,29 @@
                 <div class="skeleton home-skel-now"></div>
                 break;
             case "now-cast":
-                <div class="cast-scroller">@for (var i = 0; i < 6; i++) { <div class="cast"><div class="skeleton home-skel-cast"></div><div class="skel-lines"><span class="skeleton"></span></div></div> }</div>
+                <div class="cast-scroller">@for (var i = 0; i < 16; i++) { <div class="cast"><div class="skeleton home-skel-cast"></div><div class="skel-lines"><span class="skeleton"></span></div></div> }</div>
                 break;
             case "upnext":
-                <div class="card-scroller">@for (var i = 0; i < 3; i++) { <div class="skeleton home-skel-upnext"></div> }</div>
+                <div class="card-scroller">@for (var i = 0; i < 8; i++) { <div class="skeleton home-skel-upnext"></div> }</div>
                 break;
             case "torate":
-                <div class="card-scroller torate-scroller">@for (var i = 0; i < 3; i++) { <div class="skeleton home-skel-torate"></div> }</div>
+                <div class="card-scroller torate-scroller">@for (var i = 0; i < 10; i++) { <div class="skeleton home-skel-torate"></div> }</div>
                 break;
             case "upcoming":
                 <div class="skel-list">@for (var i = 0; i < 3; i++) { <div class="skel-row"><span class="skel-img skeleton"></span><span class="skel-lines"><span class="skeleton"></span><span class="skeleton"></span></span></div> }</div>
                 break;
             case "onthisday":
-                <div class="otd-list">@for (var i = 0; i < 2; i++) { <div class="skeleton home-skel-otd"></div> }</div>
+                <div class="otd-list">@for (var i = 0; i < 8; i++) { <div class="skeleton home-skel-otd"></div> }</div>
                 break;
             case "goals":
                 <div class="home-goals">@for (var i = 0; i < 2; i++) { <div class="skeleton home-skel-goal"></div> }</div>
                 break;
             case "recent":
             case "friends":
-                <div class="card-scroller wide-scroller">@for (var i = 0; i < 3; i++) { <div class="skeleton home-skel-wide"></div> }</div>
+                <div class="card-scroller wide-scroller">@for (var i = 0; i < 10; i++) { <div class="skeleton home-skel-wide"></div> }</div>
                 break;
             default:   // a row of posters
-                <div class="poster-scroller">@for (var i = 0; i < 6; i++) { <div class="poster-card skeleton"></div> }</div>
+                <div class="poster-scroller">@for (var i = 0; i < 16; i++) { <div class="poster-card skeleton"></div> }</div>
                 break;
         }
     }
