@@ -22,6 +22,13 @@
             <button class="icon-btn" disabled="@(index == 0 || busy)" @onclick="() => Move(index, -1)" aria-label="Move @label up"><Icon Name="chevron-up" Size="16" /></button>
             <button class="icon-btn" disabled="@(index == order.Count - 1 || busy)" @onclick="() => Move(index, 1)" aria-label="Move @label down"><Icon Name="chevron-down" Size="16" /></button>
         </div>
+        @if (UserPrefs.GroupableSections.Contains(key) && !hidden.Contains(key))
+        {
+            <label class="check small tab-sub" @key="@(key + "-group")">
+                <input type="checkbox" checked="@Fmt.Prefs.GroupsEpisodes(key)" disabled="@busy" @onchange="e => SetGrouping(key, (bool)e.Value!)" />
+                <span>Group episodes watched in a row into one card<span class="muted"> ("S01E01–E06 · 6 episodes")</span></span>
+            </label>
+        }
     }
 </div>
 <button class="btn btn-sm btn-ghost" disabled="@busy" @onclick="Reset">Reset to default</button>
@@ -40,6 +47,16 @@
         var counts = (Fmt.Prefs.HomeCounts ?? new Dictionary<string, int>()).ToDictionary(kv => kv.Key, kv => kv.Value);
         counts[key] = n;
         var prefs = Fmt.Prefs with { HomeCounts = counts };
+        Session.Update(me => me with { Prefs = prefs });
+        try { await Api.SavePrefsAsync(prefs); await OnChanged.InvokeAsync(); }
+        catch (Exception ex) { Toasts.Error(ex); }
+    }
+
+    private async Task SetGrouping(string key, bool on)
+    {
+        var keys = (Fmt.Prefs.GroupEpisodes ?? []).Where(k => k != key).ToList();
+        if (on) keys.Add(key);
+        var prefs = Fmt.Prefs with { GroupEpisodes = keys };
         Session.Update(me => me with { Prefs = prefs });
         try { await Api.SavePrefsAsync(prefs); await OnChanged.InvokeAsync(); }
         catch (Exception ex) { Toasts.Error(ex); }

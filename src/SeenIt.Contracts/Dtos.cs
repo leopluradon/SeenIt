@@ -167,7 +167,8 @@ public record UserPrefs(
     bool BlurEpisodeCounts = false,                  // spoilers: blur how many episodes someone is in, for shows you're partway through
     bool BlurAllEpisodeCounts = false,               // … for every show you haven't finished, started or not (takes over from BlurEpisodeCounts)
     IReadOnlyList<string>? Challenges = null,        // yearly challenges you've taken on (Challenges.All keys), shown on Goals
-    ProfileVisibility? ReviewVisibility = null)      // who new written reviews start out readable by (each can change its own); null = same as the profile
+    ProfileVisibility? ReviewVisibility = null,      // who new written reviews start out readable by (each can change its own); null = same as the profile
+    IReadOnlyList<string>? GroupEpisodes = null)     // Home sections ("recent", "friends") where episodes watched in a row become one card
 {
     public static readonly UserPrefs Default = new();
     public static readonly string[] StartPages = ["home", "progress", "calendar", "watchlist", "discover"];
@@ -200,6 +201,10 @@ public record UserPrefs(
     /// <summary>"To rate" on Home starts with movies and shows; seasons and episodes are opt-in.</summary>
     public static readonly string[] DefaultRateKinds = ["movie", "show"];
     public bool RatesOnHome(string kind) => (RateKinds ?? DefaultRateKinds).Contains(kind);
+    public static readonly string[] GroupableSections = ["recent", "friends"];
+    public bool GroupsEpisodes(string section) => GroupEpisodes?.Contains(section) == true;
+    /// <summary>How many plays to fetch for a section: more when episodes are grouped, so it still fills up.</summary>
+    public int PlaysFor(string section) => GroupsEpisodes(section) ? Math.Min(Count(section) * 4, 100) : Count(section);
     public int Count(string section) => HomeCounts?.TryGetValue(section, out var n) == true ? n : PosterRows.Contains(section) ? DefaultPosterRowCount : DefaultRowCount;
     public ListLayout LayoutFor(string page) => PageLayouts?.TryGetValue(page, out var l) == true ? l : ListLayout;
     public string? SortFor(string page) => PageSorts?.TryGetValue(page, out var s) == true ? s : null;
@@ -260,6 +265,7 @@ public record UserPrefs(
         ProfileBadges = ProfileBadges?.Where(b => b is { Length: > 0 and <= 60 }).Distinct().Take(MaxBadges).ToList(),
         Challenges = Challenges?.Where(k => SeenIt.Contracts.Challenges.All.Any(c => c.Key == k)).Distinct().ToList(),
         ReviewVisibility = ReviewVisibility is { } rv && Enum.IsDefined(rv) ? rv : null,
+        GroupEpisodes = GroupEpisodes?.Where(GroupableSections.Contains).Distinct().ToList(),
         StartPage = StartPages.Contains(StartPage) ? StartPage : "home",
         Scores = Scores?.Where(s => ScoreSources.Any(x => x.Key == s)).Distinct().ToList(),
         HomeCounts = HomeCounts?.Where(kv => UiPrefs.HomeSections.Any(h => h.Key == kv.Key)).ToDictionary(kv => kv.Key, kv => Math.Clamp(kv.Value, 4, 40)),
@@ -918,7 +924,9 @@ public record HistoryEntry(
     bool? YouWatched = null,   // Someone else's play: whether the viewer has seen this episode too (null on your own)
     int? EpisodesAired = null,   // One-per-show view: episodes out so far (Episodes is then how many of them were seen)
     EpisodeMark Mark = EpisodeMark.None,
-    string? Review = null);      // a diary entry written about this play, where the viewer may read it
+    string? Review = null,       // a diary entry written about this play, where the viewer may read it
+    string? StillPath = null,    // the episode's still (a spoiler if the viewer hasn't seen it)
+    string? BackdropPath = null); // the show's or movie's backdrop: wide cards use it when there's no still
 
 /// <summary>History filters. Type = Show groups episodes into one row per show per day. From is inclusive, To exclusive; both are absolute instants computed by the client in its own time zone.</summary>
 public record HistoryQuery(

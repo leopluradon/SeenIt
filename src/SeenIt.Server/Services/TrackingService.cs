@@ -695,7 +695,7 @@ public class TrackingService(AppDbContext db, CatalogService catalog)
         var seasons = rows.Where(r => r.Type == MediaType.Episode).Select(r => r.SeasonNumber ?? 0).Distinct().ToList();
         var wanted = rows.Where(r => r.Type == MediaType.Episode).Select(r => (r.TmdbId, r.SeasonNumber ?? 0, r.EpisodeNumber ?? 0)).ToHashSet();
         var eps = (await db.Episodes.AsNoTracking().Where(e => showIds.Contains(e.ShowTmdbId) && seasons.Contains(e.SeasonNumber))
-                .Select(e => new { e.ShowTmdbId, e.SeasonNumber, e.EpisodeNumber, e.Name, e.Runtime }).ToListAsync(ct))
+                .Select(e => new { e.ShowTmdbId, e.SeasonNumber, e.EpisodeNumber, e.Name, e.Runtime, e.StillPath }).ToListAsync(ct))
             .Where(e => wanted.Contains((e.ShowTmdbId, e.SeasonNumber, e.EpisodeNumber)))
             .ToDictionary(e => (e.ShowTmdbId, e.SeasonNumber, e.EpisodeNumber));
 
@@ -705,12 +705,13 @@ public class TrackingService(AppDbContext db, CatalogService catalog)
             {
                 var m = movies.GetValueOrDefault(r.TmdbId);
                 return new HistoryEntry(r.Id, MediaType.Movie, r.TmdbId, m?.Title ?? $"Movie {r.TmdbId}",
-                    null, null, null, m?.PosterPath, r.WatchedAt, r.Source, m?.Runtime);
+                    null, null, null, m?.PosterPath, r.WatchedAt, r.Source, m?.Runtime, BackdropPath: m?.BackdropPath);
             }
             var s = shows.GetValueOrDefault(r.TmdbId);
             var e = eps.GetValueOrDefault((r.TmdbId, r.SeasonNumber ?? 0, r.EpisodeNumber ?? 0));
             return new HistoryEntry(r.Id, MediaType.Episode, r.TmdbId, s?.Name ?? $"Show {r.TmdbId}",
-                r.SeasonNumber, r.EpisodeNumber, e?.Name, s?.PosterPath, r.WatchedAt, r.Source, e?.Runtime ?? s?.EpisodeRuntime);
+                r.SeasonNumber, r.EpisodeNumber, e?.Name, s?.PosterPath, r.WatchedAt, r.Source, e?.Runtime ?? s?.EpisodeRuntime,
+                StillPath: e?.StillPath, BackdropPath: s?.BackdropPath);
         }).ToList();
     }
 
@@ -1109,7 +1110,7 @@ public class TrackingService(AppDbContext db, CatalogService catalog)
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
         var upcoming = (await GetCalendarAsync(userId, today, prefs.ComingUpDays, ct)).Take(prefs.Count("upcoming")).ToList();
         var recent = await db.WatchEvents.Where(w => w.UserId == userId)
-            .NewestFirst().Take(prefs.Count("recent")).ToListAsync(ct);
+            .NewestFirst().Take(prefs.PlaysFor("recent")).ToListAsync(ct);
         var history = await ToHistoryAsync(recent, ct);
         var marker = await EpisodeMarker.LoadAsync(db, history.Where(h => h.Type == MediaType.Episode).Select(h => h.TmdbId), ct);
         return new DashboardDto(upNext, upcoming, history.Select(marker.Mark).ToList());

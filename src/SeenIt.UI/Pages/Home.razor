@@ -199,15 +199,10 @@
                             </div>
                             <Frozen Key="f">
                             @foreach (var w in f.WatchingNow) { <NowWatchingCard Item="w.Item" Who="@w.User.Name" WhoUser="@w.User.UserName" @key="w.User.UserName" /> }
-                            <div class="poster-scroller">
-                                @foreach (var a in f.Activity)
+                            <div class="card-scroller wide-scroller">
+                                @foreach (var g in PlayGroup.Make(f.Activity.Select(a => (a.Entry, (UserCard?)a.User)), Fmt.Prefs.GroupsEpisodes("friends"), Fmt.Prefs.Count("friends")))
                                 {
-                                    var h = a.Entry;
-                                    <PosterCard Media="@(new MediaSummary(h.Type == MediaType.Movie ? MediaType.Movie : MediaType.Show, h.TmdbId, h.Title, null, h.PosterPath, null, null, null))"
-                                                Href="@(h.Type == MediaType.Episode ? Fmt.EpisodeHref(h.TmdbId, h.SeasonNumber, h.EpisodeNumber) : null)" Detail="@h.EpisodeTitle" Mark="h.Mark" TitleHref="@(h.Type == MediaType.Episode ? $"show/{h.TmdbId}" : null)" DetailSeen="@(h.YouWatched ?? true)" Ctx="@Menu.Play(h, false)"
-                                                Person="@a.User.Name" PersonHref="@Fmt.UserHref(a.User.UserName)" PersonAvatar="@(a.User.Avatar ?? "")" Sub="@(h.Type == MediaType.Episode ? Fmt.Ep(h.SeasonNumber, h.EpisodeNumber) : "")" MarkOnPoster="true"
-                                                Corner="@Fmt.Ago(h.WatchedAt)" CornerTitle="@($"Watched {Fmt.Exact(h.WatchedAt)}")"
-                                                ShowScore="false" @key="h.Id" />
+                                    <WideCard Group="g" @key="g.Latest.Id" />
                                 }
                             </div>
                             </Frozen>
@@ -228,14 +223,10 @@
                             }
                             else
                             {
-                                <Frozen Key="dash.RecentHistory"><div class="poster-scroller">
-                                    @foreach (var h in dash.RecentHistory)
+                                <Frozen Key="dash.RecentHistory"><div class="card-scroller wide-scroller">
+                                    @foreach (var g in PlayGroup.Make(dash.RecentHistory.Select(h => (h, (UserCard?)null)), Fmt.Prefs.GroupsEpisodes("recent"), Fmt.Prefs.Count("recent")))
                                     {
-                                        <PosterCard Media="@(new MediaSummary(h.Type == MediaType.Movie ? MediaType.Movie : MediaType.Show, h.TmdbId, h.Title, null, h.PosterPath, null, null, null))"
-                                                    Href="@(h.Type == MediaType.Episode ? Fmt.EpisodeHref(h.TmdbId, h.SeasonNumber, h.EpisodeNumber) : null)" Detail="@h.EpisodeTitle" Mark="h.Mark" TitleHref="@(h.Type == MediaType.Episode ? $"show/{h.TmdbId}" : null)" DetailSeen="@(h.YouWatched ?? true)" Ctx="@Menu.Play(h, true)"
-                                                    Sub="@(h.Type == MediaType.Episode ? Fmt.Ep(h.SeasonNumber, h.EpisodeNumber) : "")" MarkOnPoster="true"
-                                                    Corner="@Fmt.Ago(h.WatchedAt)" CornerTitle="@($"Watched {Fmt.Exact(h.WatchedAt)}")"
-                                                    ShowScore="false" @key="h.Id" />
+                                        <WideCard Group="g" Mine="true" @key="g.Latest.Id" />
                                     }
                                 </div></Frozen>
                             }
@@ -539,7 +530,7 @@
     private IEnumerable<Task> LoadExtras()
     {
         yield return NowAndCast();
-        yield return Try(async () => { if (!hidden.Contains("friends")) feed = await Api.FeedAsync(Fmt.Prefs.Count("friends")); });
+        yield return Try(async () => { if (!hidden.Contains("friends")) feed = await Api.FeedAsync(Fmt.Prefs.PlaysFor("friends")); });
         yield return Try(async () => { if (!hidden.Contains("onthisday")) onThisDay = await Api.OnThisDayAsync(); });
         yield return Try(async () => { if (!hidden.Contains("goals")) goals = await Api.GoalsAsync(DateTime.Today.Year); });
 
@@ -632,7 +623,16 @@
         if (shown.Any(k => k is "now" or "now-cast" or "friends" or "onthisday" or "goals")) await Task.WhenAll(LoadExtras());
         if (shown.Any(k => k.StartsWith("w-"))) await LoadWidgets();
         if (shown.Contains("torate") && toRate is null) await LoadToRate();
+        // Grouping episodes changed: fetch again, since how many plays are fetched depends on it.
+        var grouping = string.Join(',', Fmt.Prefs.GroupEpisodes ?? []);
+        if (grouping != groupedFor)
+        {
+            groupedFor = grouping;
+            await LoadDashboard();
+            if (!hidden.Contains("friends")) { try { feed = await Api.FeedAsync(Fmt.Prefs.PlaysFor("friends")); } catch { } }
+        }
     }
+    private string groupedFor = string.Join(',', Fmt.Prefs.GroupEpisodes ?? []);
 
     private async Task Toggle(string key, bool visible)
     {

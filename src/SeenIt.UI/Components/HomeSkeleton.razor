@@ -27,7 +27,11 @@
             case "goals":
                 <div class="home-goals">@for (var i = 0; i < 2; i++) { <div class="skeleton home-skel-goal"></div> }</div>
                 break;
-            default:   // recent, friends: a row of posters
+            case "recent":
+            case "friends":
+                <div class="card-scroller wide-scroller">@for (var i = 0; i < 3; i++) { <div class="skeleton home-skel-wide"></div> }</div>
+                break;
+            default:   // a row of posters
                 <div class="poster-scroller">@for (var i = 0; i < 6; i++) { <div class="poster-card skeleton"></div> }</div>
                 break;
         }
