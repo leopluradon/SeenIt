@@ -2083,14 +2083,8 @@ img.avatar.avatar-img.more-avatar { width: 48px; height: 48px; }
 .more-search { margin: 0 0 18px; }
 .more-hits { margin-bottom: 20px; }
 
-/* Blurred inline titles get a faint tint and a small eye, so they read as "tap to reveal" rather than smudged text. */
+/* Blurred inline titles get a faint tint, so they read as "tap to reveal" rather than smudged text. */
 .spoiler-inline.is-hidden { background: rgba(var(--text-rgb), .07); padding: 0 .25em; }
-.spoiler-inline.is-hidden::after {
-    content: ""; display: inline-block; width: .9em; height: .9em; margin-left: .3em; vertical-align: -.12em; background: var(--muted);
-    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E") center / contain no-repeat;
-            mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E") center / contain no-repeat;
-    text-shadow: none;
-}
 .searchbar .list-layout { flex: none; width: auto; }
 .searchbar .list-layout button { padding: 5px 9px; }
 .more-grid a { min-width: 0; }
@@ -2207,7 +2201,6 @@ img.avatar.avatar-img.more-avatar { width: 48px; height: 48px; }
 .wide-lines { min-width: 0; flex: 1; }
 .wide-title { font-weight: 700; font-size: .88rem; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wide-sub { font-size: .74rem; color: rgba(255, 255, 255, .85); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.wide-sub .spoiler-inline { text-shadow: none; }
 .wide-text .wide-avatar { width: 26px; height: 26px; border-radius: 50%; flex-shrink: 0; font-size: .74rem; display: grid; place-items: center; border: 2px solid rgba(255, 255, 255, .7); object-fit: cover; }
 .wide-more { position: absolute; right: 2px; bottom: 4px; width: 32px; height: 32px; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; color: #fff; cursor: pointer; }
 .wide-more:hover { background: rgba(255, 255, 255, .15); }
@@ -2215,5 +2208,3 @@ img.avatar.avatar-img.more-avatar { width: 48px; height: 48px; }
 .home-editor .tab-sub { display: flex; align-items: flex-start; gap: 8px; margin: -2px 0 4px 34px; }
 /* Skeleton rows hold enough placeholders for a wide screen; clip the rest instead of scrolling. */
 .home-skel .card-scroller, .home-skel .poster-scroller, .home-skel .cast-scroller, .home-skel .otd-list { overflow: hidden; }
-/* Up next: the blurred next-episode name without the eye. */
-.upnext-ep .spoiler-inline.is-hidden::after { content: none; }
