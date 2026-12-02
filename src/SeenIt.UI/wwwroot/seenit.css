@@ -2215,3 +2215,5 @@ img.avatar.avatar-img.more-avatar { width: 48px; height: 48px; }
 .home-editor .tab-sub { display: flex; align-items: flex-start; gap: 8px; margin: -2px 0 4px 34px; }
 /* Skeleton rows hold enough placeholders for a wide screen; clip the rest instead of scrolling. */
 .home-skel .card-scroller, .home-skel .poster-scroller, .home-skel .cast-scroller, .home-skel .otd-list { overflow: hidden; }
+/* Up next: the blurred next-episode name without the eye. */
+.upnext-ep .spoiler-inline.is-hidden::after { content: none; }
