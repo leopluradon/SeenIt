@@ -600,13 +600,13 @@
         var today = DateTime.Today;
         var last = today.AddMonths(-1);
         if (today.Day <= 10 && Has(last.Year, last.Month))
-            reviewLinks.Add(($"review/{last.Year}/{last.Month}", last.ToString(last.Year == today.Year ? "MMMM" : "MMMM yyyy"), "Your month in review", "calendar", true));
+            reviewLinks.Add(($"review/{last.Year}/{last.Month}", last.ToString(last.Year == today.Year ? "MMMM" : "MMMM yyyy"), "Month in review", "calendar", true));
         else if (Has(today.Year, today.Month))
-            reviewLinks.Add(($"review/{today.Year}/{today.Month}", $"{today:MMMM} so far", "Your month in review", "calendar", false));
+            reviewLinks.Add(($"review/{today.Year}/{today.Month}", $"{today:MMMM} so far", "Month in review", "calendar", false));
         if (today.Month == 1 && periods.Any(p => p.Year == today.Year - 1))
-            reviewLinks.Add(($"review/{today.Year - 1}", $"{today.Year - 1}", "Your year in review", "chart", true));
+            reviewLinks.Add(($"review/{today.Year - 1}", $"{today.Year - 1}", "Year in review", "chart", true));
         else if (today.Month == 12 && periods.Any(p => p.Year == today.Year))
-            reviewLinks.Add(($"review/{today.Year}", $"{today.Year} so far", "Your year in review", "chart", false));
+            reviewLinks.Add(($"review/{today.Year}", $"{today.Year} so far", "Year in review", "chart", false));
     }
 
     private Task Hide(string key) => Toggle(key, false);

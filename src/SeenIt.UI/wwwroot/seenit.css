@@ -31,7 +31,7 @@
     --topbar-h: 60px;
     --tabbar-h: 62px;
     --gutter: clamp(24px, 2.5vw, 48px);   /* a bit more breathing room on big screens */
-    --max: 1840px;                        /* wide screens get most of their width; text blocks keep their own limits */
+    --max: none;                          /* the page uses the whole width on any screen; text blocks keep their own limits */
     color-scheme: dark;
 }
 
@@ -2208,3 +2208,15 @@ img.avatar.avatar-img.more-avatar { width: 48px; height: 48px; }
 .home-editor .tab-sub { display: flex; align-items: flex-start; gap: 8px; margin: -2px 0 4px 34px; }
 /* Skeleton rows hold enough placeholders for a wide screen; clip the rest instead of scrolling. */
 .home-skel .card-scroller, .home-skel .poster-scroller, .home-skel .cast-scroller, .home-skel .otd-list { overflow: hidden; }
+/* Phones: the review tiles side by side, smaller, rather than stacked. */
+@media (max-width: 700px) {
+    .review-banner-links { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+    .review-tile { gap: 8px; padding: 9px 8px 9px 10px; }
+    .review-tile-icon { width: 30px; height: 30px; }
+    .review-tile-icon svg { width: 16px; height: 16px; }
+    .review-tile-kicker { font-size: .64rem; letter-spacing: .04em; gap: 4px; white-space: nowrap; overflow: hidden; }
+    .review-tile-title { font-size: .84rem; line-height: 1.2; }
+    .review-tile > svg:last-child { display: none; }
+    .home-skel-banner { height: 56px; }
+}
+@media (max-width: 400px) { .review-tile-icon { display: none; } .review-tile { padding-left: 12px; } }
