@@ -20,7 +20,7 @@
             var result = await Api.FollowAsync(User.UserName, follow);
             var updated = User with { Following = follow && !result.Requested, Requested = follow && result.Requested };
             if (updated.Following) Toasts.Show($"Following {User.Name}");
-            else if (updated.Requested) Toasts.Show($"Asked to follow {User.Name}. You'll follow them once they approve.");
+            else if (updated.Requested) Toasts.Show($"Asked to follow {User.Name}. You'll follow them once they approve");
             else if (User.Requested) Toasts.Show("Request cancelled");
             await UserChanged.InvokeAsync(updated);
         }

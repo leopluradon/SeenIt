@@ -15,12 +15,6 @@
         <button class="@(tab == "find" ? "on" : "")" @onclick='() => Show("find")'>Find</button>
     </div>
 </div>
-@if (Session.Me is { } me)
-{
-    <p class="muted small">
-        Your profile: <a href="@Fmt.UserHref(me.UserName)">@@@me.UserName</a> · visible to <b>@VisibilityText(me.Visibility)</b> (<a href="settings#privacy">change</a>)
-    </p>
-}
 <ErrorBox Message="@error" OnRetry="Load" />
 
 @switch (tab)

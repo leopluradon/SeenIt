@@ -102,7 +102,7 @@
     private async Task Save()
     {
         if (string.IsNullOrWhiteSpace(name)) return;
-        if ((Fmt.Prefs.SavedViews?.Count ?? 0) >= UiPrefs.MaxSavedViews) { Toasts.Show("That's the most saved views you can have. Remove one first.", error: true); return; }
+        if ((Fmt.Prefs.SavedViews?.Count ?? 0) >= UiPrefs.MaxSavedViews) { Toasts.Show("That's the most saved views you can have. Remove one first", error: true); return; }
         naming = false;
         var view = new SavedView(scoped && Scope is not null ? Scope : Page, name.Trim(), Current);
         await PagePrefs.AddViewAsync(Session, Api, view);

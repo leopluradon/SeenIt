@@ -790,8 +790,6 @@ a.cast { color: var(--text); }
 .status-panel { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
 .status-panel > span:first-child { font-weight: 650; }
 .progress-actions { display: flex; flex-direction: column; align-items: center; gap: 6px; flex-shrink: 0; }
-.progress-menu { margin-top: 6px; }
-.progress-menu .chip { cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
 
 /* ---------- Social ---------- */
 .user-list { display: grid; gap: 6px; max-width: 640px; }
@@ -2210,3 +2208,4 @@ img.avatar.avatar-img.more-avatar { width: 48px; height: 48px; }
 @media (max-width: 400px) { .review-tile-icon { display: none; } .review-tile { padding-left: 12px; } }
 /* Season page: an episode's rating slider goes onto its own line rather than running off the card. */
 .episode-actions .rating-picker.decimal { flex: 1 1 180px; }
+.links:empty { display: none; }

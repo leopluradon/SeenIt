@@ -70,7 +70,7 @@
                         @foreach (var t in UiPrefs.Themes) { <option value="@t.Key">@t.Name</option> }
                     </select>
                     <select value="@(card.Accent ?? "")" @onchange='e => SetCard(o => o.Accent = e.Value?.ToString() is { Length: > 0 } a ? a : null)' aria-label="Accent color">
-                        <option value="">Theme's accent</option>
+                        <option value="">Theme default</option>
                         @foreach (var a in UiPrefs.Accents) { <option value="@a.Key">@a.Name</option> }
                     </select>
                 </span>

@@ -68,7 +68,7 @@ else if (season is not null)
         ("Total runtime", total > 0 ? Fmt.Duration(total) : null),
         ("Per episode", runtimes.Count > 0 ? "~" + Fmt.Runtime((int)Math.Round(runtimes.Average(x => x.Runtime!.Value))) : null),
         ("Aired", first is { } f ? (last is { } l && l != f ? $"{(f).ToString(Fmt.DateLong)} – {(l).ToString(Fmt.DateLong)}" : $"{(f).ToString(Fmt.DateLong)}") : null),
-        ("You've watched", watchedMinutes > 0 ? Fmt.Duration(watchedMinutes) : null),
+        ("You've watched", watchedMinutes > 0 && watchedMinutes != total ? Fmt.Duration(watchedMinutes) : null),
         ("Completed", season.CompletedAt is { } done ? done.ToLocalTime().ToString(Fmt.DateLong) : null),
         ("Left to watch", watchedMinutes > 0 && season.CompletedAt is null ? Fmt.Duration(eps.Where(x => x.Plays == 0 && x.AirDate is { } d && d <= today).Sum(x => (long)(x.Runtime ?? 0))) : null),
     ])" />

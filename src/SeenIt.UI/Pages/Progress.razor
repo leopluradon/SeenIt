@@ -131,14 +131,6 @@ else if (items is not null)
                         }
                         else if (p.Completed || p.ShowStatus is not null) { <div class="small @(p.Returning is not null ? "ok" : p.ShowStatus is "Ended" or "Canceled" ? "muted" : "ok")">@WaitLine(p)</div> }
                         @if (p.LastWatchedAt is { } lw) { <div class="muted small">Last watched <RelTime At="lw" />@(p.Status != ShowTrackStatus.Watching ? $" · {p.Status}" : "")</div> }
-                        @if (menuFor == p.ShowTmdbId)
-                        {
-                            <div class="chips progress-menu">
-                                @if (p.Status != ShowTrackStatus.Watching) { <button class="chip" @onclick="() => SetStatus(p, ShowTrackStatus.Watching)">Resume</button> }
-                                @if (p.Status != ShowTrackStatus.Paused) { <button class="chip" @onclick="() => SetStatus(p, ShowTrackStatus.Paused)"><Icon Name="pause" Size="12" /> Pause</button> }
-                                @if (p.Status != ShowTrackStatus.Dropped) { <button class="chip" @onclick="() => SetStatus(p, ShowTrackStatus.Dropped)"><Icon Name="x" Size="12" /> Drop</button> }
-                            </div>
-                        }
                     </div>
                     @if (Mine)
                     {
@@ -148,7 +140,9 @@ else if (items is not null)
                             <WhenButton Small="true" What="@($"{p.Name} {Fmt.Ep(next.SeasonNumber, next.EpisodeNumber)}")" OnClick="() => { askWhen = true; pending = (p, next); }" />
                             <button class="btn btn-sm btn-check" @onclick="() => { askWhen = false; pending = (p, next); return Fmt.InstantWatch(next.AirDate) is { } c ? Watch(c) : Task.CompletedTask; }" aria-label="Mark next episode watched"><Icon Name="check" Size="16" /></button>
                         }
-                        <button class="icon-btn" @onclick="() => menuFor = menuFor == p.ShowTmdbId ? null : p.ShowTmdbId" aria-label="More options for @p.Name" aria-expanded="@(menuFor == p.ShowTmdbId)"><Icon Name="more" Size="18" /></button>
+                        @* The same menu as Up next's ⋯ and a long press on the card (pause, drop, check in, lists…). *@
+                        <button type="button" class="icon-btn" aria-label="@($"More for {p.Name}")" title="More"
+                                onclick="event.preventDefault(); event.stopPropagation(); seenit.openMenuFor(this)"><Icon Name="more" Size="18" /></button>
                     </div>
                     }
                 </div>
@@ -297,7 +291,6 @@ else if (items is not null)
     private List<ShowProgressDto>? items;
     private string? error;
     private string tab = "watching";
-    private int? menuFor;
 
     private static bool Ongoing(string? status) => status is "Returning Series" or "In Production" or "Planned" or "Pilot";
 
@@ -396,19 +389,6 @@ else if (items is not null)
         }
         catch (Exception ex) { Toasts.Error(ex); await Load(); }
         finally { bulkBusy = false; }
-    }
-
-    private async Task SetStatus(ShowProgressDto p, ShowTrackStatus st)
-    {
-        menuFor = null;
-        try
-        {
-            await Api.SetShowStatusAsync(p.ShowTmdbId, st);
-            var i = items!.IndexOf(p);
-            if (i >= 0) items[i] = p with { Status = st };
-            Toasts.Show(st switch { ShowTrackStatus.Paused => $"Paused {p.Name}", ShowTrackStatus.Dropped => $"Dropped {p.Name}", _ => $"Resumed {p.Name}" });
-        }
-        catch (Exception ex) { Toasts.Error(ex); }
     }
 
     private async Task Load()

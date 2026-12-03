@@ -99,9 +99,8 @@ else if (m is not null)
                     }
                 </dl>
             }
+            @* TMDB and IMDb are the score pills' links (as on shows); this row is for fixing and hiding the title. *@
             <div class="links">
-                @if (m.ImdbId is not null) { <a href="@($"https://www.imdb.com/title/{m.ImdbId}")" target="_blank" rel="noopener">IMDb</a> }
-                <a href="@($"https://www.themoviedb.org/movie/{m.TmdbId}")" target="_blank" rel="noopener">TMDB</a>
                 @if (m.User is { } mine && (mine.Plays > 0 || mine.Rating is not null || mine.InWatchlist || mine.ListIds.Count > 0))
                 {
                     <button class="link-btn" @onclick="() => fixOpen = true">Wrong title?</button>

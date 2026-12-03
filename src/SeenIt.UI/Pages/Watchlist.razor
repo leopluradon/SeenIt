@@ -18,7 +18,7 @@
     </div>
 </div>
 <FilterBar Query="@find" QueryChanged="q => { find = q; Remember(); }" Placeholder="Find in this watchlist"
-           Active="@((sort == "added" ? 0 : 1) + (released is null ? 0 : 1) + (onMine ? 1 : 0))" Chips="Chips" OnClear="Clear"
+           Active="@((released is null ? 0 : 1) + (onMine ? 1 : 0))" Chips="Chips" OnClear="Clear"
            ViewPage="@(Mine ? "watchlist" : null)" ViewQuery="@ViewQuery">
     <Extra><LayoutToggle Page="watchlist" Value="layout" ValueChanged="v => layout = v" /></Extra>
     <ChildContent>
@@ -169,7 +169,6 @@ else if (items is not null)
 
     private List<FilterChip> Chips =>
     [
-        .. sort != "added" ? [new FilterChip(sort == "release" ? "By release date" : "By title", () => SetSort("added"))] : Array.Empty<FilterChip>(),
         .. released is { } r ? [new FilterChip(r == "out" ? "Out now" : "Not out yet", () => { released = null; Remember(); })] : Array.Empty<FilterChip>(),
         .. onMine ? [new FilterChip("On my services", ToggleMine)] : Array.Empty<FilterChip>(),
     ];

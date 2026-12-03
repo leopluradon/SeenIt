@@ -19,14 +19,14 @@
 @if (s is null && error is null) { <Spinner /> }
 else if (s is not null)
 {
-    <div class="stat-tiles">
-        <div class="stat"><span class="stat-value"><Dur Minutes="s.MinutesMovies + s.MinutesEpisodes" /></span><span class="stat-label">Total time watched</span></div>
+    @* The same four totals, worded the same, as the profile and Home's Totals; the extra detail goes in each label. *@
+    <div class="stat-tiles profile-tiles">
+        <div class="stat"><span class="stat-value"><Dur Minutes="s.MinutesMovies + s.MinutesEpisodes" /></span><span class="stat-label">watched</span></div>
         @if (Kind != MediaType.Show) {
-        <div class="stat"><span class="stat-value">@s.MoviesWatched.ToString("N0")</span><span class="stat-label">Movies (@s.MoviePlays.ToString("N0") plays · <Dur Minutes="s.MinutesMovies" />)</span></div> }
+        <div class="stat"><span class="stat-value">@s.MoviesWatched.ToString("N0")</span><span class="stat-label">movies · @s.MoviePlays.ToString("N0") plays · <Dur Minutes="s.MinutesMovies" /></span></div> }
         @if (Kind != MediaType.Movie) {
-        <div class="stat"><span class="stat-value">@s.EpisodesWatched.ToString("N0")</span><span class="stat-label">Episodes (@s.EpisodePlays.ToString("N0") plays · <Dur Minutes="s.MinutesEpisodes" />)</span></div>
-        <div class="stat"><span class="stat-value">@s.ShowsWatched.ToString("N0")</span><span class="stat-label">Shows</span></div> }
-        <div class="stat"><span class="stat-value">@s.Ratings.ToString("N0")</span><span class="stat-label">Ratings @if (s.AverageRating is { } avg) { <span>· avg @Fmt.Avg(avg)</span> }</span></div>
+        <div class="stat"><span class="stat-value">@s.EpisodesWatched.ToString("N0")</span><span class="stat-label">episodes of @s.ShowsWatched.ToString("N0") shows · @s.EpisodePlays.ToString("N0") plays · <Dur Minutes="s.MinutesEpisodes" /></span></div> }
+        <div class="stat"><span class="stat-value">@s.Ratings.ToString("N0")</span><span class="stat-label">@("ratings" + (s.AverageRating is { } avg ? $" · avg {Fmt.Avg(avg)}" : ""))</span></div>
     </div>
 
     <div class="stat-panels">

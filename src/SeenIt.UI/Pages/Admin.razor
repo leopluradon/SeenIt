@@ -498,6 +498,6 @@ else
     private async Task Copy(string text)
     {
         try { await Js.InvokeVoidAsync("navigator.clipboard.writeText", text); Toasts.Show("Copied"); }
-        catch (JSException) { Toasts.Show("Couldn't copy; select the link instead.", error: true); }
+        catch (JSException) { Toasts.Show("Couldn't copy; select the link instead", error: true); }
     }
 }

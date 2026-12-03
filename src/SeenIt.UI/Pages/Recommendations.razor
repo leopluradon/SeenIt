@@ -190,7 +190,7 @@ else if (data is not null)
         selecting = false; selected.Clear();
     }
 
-    private int ActiveCount => (kind is null ? 0 : 1) + (who is null ? 0 : 1) + (state == "all" ? 0 : 1) + (sort == "newest" ? 0 : 1);
+    private int ActiveCount => (kind is null ? 0 : 1) + (who is null ? 0 : 1) + (state == "all" ? 0 : 1);
 
     private List<FilterChip> Chips(List<UserCard> people)
     {
@@ -198,7 +198,6 @@ else if (data is not null)
         if (kind is { } k) chips.Add(new(k == MediaType.Movie ? "Movies" : "Shows", () => Set(() => kind = null)));
         if (who is { } w) chips.Add(new($"{(Sent ? "To" : "From")} {people.FirstOrDefault(p => p.UserName == w)?.Name ?? w}", () => Set(() => who = null)));
         if (state != "all") chips.Add(new(state switch { "unwatched" => "Not watched", "watched" => "Watched", _ => "On my watchlist" }, () => Set(() => state = "all")));
-        if (sort != "newest") chips.Add(new("Strongest first", () => Set(() => sort = "newest")));
         return chips;
     }
 

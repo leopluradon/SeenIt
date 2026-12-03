@@ -54,7 +54,7 @@ else if (p is not null)
                     else if (draft is null)
                     {
                         <button class="btn btn-sm" @onclick="StartEditing"><Icon Name="edit" Size="14" /> Customize</button>
-                        <a class="btn btn-sm" href="settings#privacy">Privacy</a>
+                        <a class="btn btn-sm" href="settings#privacy" title="@($"Visible to {Friends.VisibilityText(p.Visibility)}")">Privacy</a>
                     }
                 </Authorized>
             </AuthorizeView>
@@ -84,7 +84,6 @@ else if (p is not null)
             @if (p.Visibility == ProfileVisibility.Friends) { <p class="muted small">Follow each other to see what they watch.</p> }
         </div>
     }
-    else if (p.IsMe && draft is null) { <p class="muted small">Visible to @Friends.VisibilityText(p.Visibility).</p> }
 
     @{ var shown = Shown(); }
     @if (shown.Count > 0 || draft is not null)
@@ -191,7 +190,7 @@ else if (p is not null)
             <p class="muted small">Used across SeenIt for you, and on your profile for everyone who visits.</p>
             <div class="accent-grid" role="radiogroup" aria-label="Accent color">
                 <button type="button" role="radio" aria-checked="@(styleAccent is null)" class="accent-option @(styleAccent is null ? "on" : "")"
-                        style="--sw:@UiPrefs.Theme(Theme.Current).Accent" @onclick="() => styleAccent = null"><span class="accent-dot"></span><span>Theme's</span></button>
+                        style="--sw:@UiPrefs.Theme(Theme.Current).Accent" @onclick="() => styleAccent = null"><span class="accent-dot"></span><span>Theme default</span></button>
                 @foreach (var a in UiPrefs.Accents)
                 {
                     <button type="button" role="radio" aria-checked="@(styleAccent == a.Key)" class="accent-option @(styleAccent == a.Key ? "on" : "")" @key="a.Key"
@@ -531,7 +530,7 @@ else if (p is not null)
         if (p is null) return;
         var result = await Platform.ShareLinkAsync($"{p.User.Name} on SeenIt", Platform.PublicUrl(Fmt.UserHref(p.User.UserName)));
         if (result == "copied") Toasts.Show("Profile link copied");
-        else if (result == "failed") Toasts.Show("Couldn't share the link.", error: true);
+        else if (result == "failed") Toasts.Show("Couldn't share the link", error: true);
     }
 
     public ValueTask DisposeAsync()

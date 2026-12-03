@@ -40,7 +40,6 @@ else if (list is not null)
         {
             <div class="inline">
                 @if (list.IsPublic) { <button class="btn btn-sm" @onclick="Share"><Icon Name="share" Size="16" /> Share</button> }
-                else if (!list.FriendsCanSee && list.Collaborators is not { Count: > 0 }) { <span class="muted small" title="Make the list public in Edit to share it">Private: only you can see it</span> }
                 @if (list.Items.Count > 1 && list.Rules is null) { <button class="btn btn-sm @(arranging ? "btn-on" : "")" @onclick="ToggleArranging">@(arranging ? "Done" : "Reorder & notes")</button> }
                 <button class="btn btn-sm btn-ghost" @onclick="ShowFeeds">RSS</button>
                 <button class="btn btn-sm" @onclick="() => editOpen = true">Edit</button>
@@ -342,7 +341,7 @@ else if (list is not null)
     private async Task CopyLink(string url)
     {
         try { await Js.InvokeVoidAsync("navigator.clipboard.writeText", url); Toasts.Show("Link copied"); }
-        catch { Toasts.Show("Couldn't copy; select the link and copy it.", error: true); }
+        catch { Toasts.Show("Couldn't copy; select the link and copy it", error: true); }
     }
 
     private bool saving;

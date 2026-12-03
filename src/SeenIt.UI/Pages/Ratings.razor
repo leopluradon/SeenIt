@@ -21,7 +21,7 @@
 </div>
 @* Find a title; score, year and order sit behind Filters (type, score, year and search are in the address). *@
 <FilterBar Query="@find" QueryChanged="q => { find = q; Remember(); }" Placeholder="Find a title" Label="Find a rated title"
-           Active="@((stars is null ? 0 : 1) + (year is null ? 0 : 1) + (sort == "recent" ? 0 : 1))" Chips="Chips" OnClear="Clear"
+           Active="@((stars is null ? 0 : 1) + (year is null ? 0 : 1))" Chips="Chips" OnClear="Clear"
            ViewPage="@(Mine ? "ratings" : null)" ViewQuery="@ViewQuery">
     <Extra><LayoutToggle Page="ratings" Value="layout" ValueChanged="v => layout = v" /></Extra>
     <ChildContent>
@@ -225,7 +225,6 @@ else if (items is not null)
     [
         .. stars is { } st ? [new FilterChip(Fmt.Scale == RatingScale.Thumbs ? (st >= 6 ? "👍 Liked" : "👎 Didn't like") : $"Score {ScoreLabel(st)}", () => SetStars(null))] : Array.Empty<FilterChip>(),
         .. year is { } yr ? [new FilterChip($"Rated in {yr}", () => { year = null; Remember(); })] : Array.Empty<FilterChip>(),
-        .. sort != "recent" ? [new FilterChip(Sorts.First(x => x.Key == sort).Label, () => { _ = SetSort("recent"); })] : Array.Empty<FilterChip>(),
     ];
     private void Clear() { stars = null; year = null; find = ""; filter = null; _ = SetSort("recent"); Remember(); }
     private void SetStars(int? n) { stars = n; Remember(); }
