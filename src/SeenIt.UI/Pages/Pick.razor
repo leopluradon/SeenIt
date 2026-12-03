@@ -13,16 +13,14 @@
         <button class="@(kind == PickKind.Movie ? "on" : "")" @onclick="() => Set(() => kind = PickKind.Movie)">Movie</button>
         <button class="@(kind == PickKind.Show ? "on" : "")" @onclick="() => Set(() => kind = PickKind.Show)">Show</button>
     </div>
-    <div class="chips pick-time" role="group" aria-label="How much time you have">
+    @* How much time: a dropdown (eight chips took two rows on a phone); Custom… opens your own amount or a time to be done by. *@
+    <label class="pick-time">
         <span class="muted small">I have</span>
-        @foreach (var (mins, label) in Lengths)
-        {
-            <button class="chip @(maxMinutes == mins && !Custom ? "on" : "")" @onclick="() => Set(() => { maxMinutes = mins; customOpen = false; })" @key="label">@label</button>
-        }
-        <button class="chip @(Custom || customOpen ? "on" : "")" aria-expanded="@customOpen" @onclick="() => customOpen = !customOpen">
-            @(Custom && maxMinutes is { } cm ? $"Custom: {Fmt.Runtime(cm)}" : "Custom…")
-        </button>
-    </div>
+        <select class="fit-select" value="@TimeValue" @onchange="PickTime" aria-label="How much time you have">
+            @foreach (var (mins, label) in Lengths) { <option value="@(mins?.ToString() ?? "")">@label</option> }
+            <option value="custom">@(Custom && maxMinutes is { } cm ? $"Custom: {Fmt.Runtime(cm)}" : "Custom…")</option>
+        </select>
+    </label>
     @if (customOpen)
     {
         @* Your own amount of time, or a time to be done by (tonight's 11:30, or tomorrow's if that's passed). *@
@@ -158,6 +156,14 @@ else if (pick is { } p)
     private int customHours = 1, customMins = 30;
     private TimeOnly? until;
     private bool Custom => maxMinutes is not null && Lengths.All(l => l.Minutes != maxMinutes);
+    private string TimeValue => customOpen || Custom ? "custom" : maxMinutes?.ToString() ?? "";
+
+    private Task PickTime(ChangeEventArgs e)
+    {
+        if (e.Value as string == "custom") { customOpen = true; return Task.CompletedTask; }
+        var mins = int.TryParse(e.Value as string, out var m) ? m : (int?)null;
+        return Set(() => { maxMinutes = mins; customOpen = false; });
+    }
     private int? CustomMinutes
     {
         get

@@ -29,11 +29,11 @@ else if (s is not null)
         <div class="stat"><span class="stat-value">@s.Ratings.ToString("N0")</span><span class="stat-label">@("ratings" + (s.AverageRating is { } avg ? $" · avg {Fmt.Avg(avg)}" : ""))</span></div>
     </div>
 
-    <div class="stat-panels">
+    <TrackingNote />
+    <div class="stat-panels stat-four">
         <section class="panel">
             <h2>Plays per month</h2>
             <BarChart Data="s.PlaysByMonth" Vertical="true" Label="Plays per month, last 12 months" />
-            <TrackingNote />
         </section>
         <section class="panel">
             <h2>Top genres</h2>
@@ -47,7 +47,6 @@ else if (s is not null)
         <section class="panel">
             <h2>Day of week</h2>
             <BarChart Data="Fmt.WeekOrder(s.PlaysByWeekday)" Vertical="true" Label="Plays by day of week" />
-            <TrackingNote />
         </section>
     </div>
 
@@ -58,13 +57,11 @@ else if (s is not null)
         <section class="panel">
             <h2>Every day this year</h2>
             <Heatmap Days="m.Heatmap" />
-            <TrackingNote />
         </section>
 
         <section class="panel">
             <h2>When you watch</h2>
             <WeekHourChart Grid="m.WeekHour" />
-            <TrackingNote />
         </section>
 
         <div class="stat-panels masonry">

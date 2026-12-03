@@ -1231,7 +1231,14 @@ img.avatar-img { object-fit: cover; padding: 0; background: var(--surface-2); di
 @media (hover: none) { .poster-dismiss { opacity: .85; } }
 .poster-score + .poster-dismiss, .poster-dismiss { z-index: 2; }
 .because { font-size: .78rem; }
-.discover-links { display: flex; gap: 8px; margin: -4px 0 10px; flex-wrap: wrap; }
+.discover-chips { margin-bottom: 12px; }
+.discover-chips a.chip { display: inline-flex; align-items: center; gap: 5px; }
+.discover-tools { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+@media (max-width: 700px) {
+    .discover-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-right: calc(-1 * var(--gutter)); padding-right: var(--gutter); }
+    .discover-chips::-webkit-scrollbar { display: none; }
+    .discover-chips .chip { flex-shrink: 0; }
+}
 
 /* Smart list rules */
 .smart-rules { border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 14px 4px; }
@@ -1449,7 +1456,7 @@ html.compact .overview { line-height: 1.5; }
 .progress-hint { margin: -4px 0 10px; }
 
 /* ---------- Pick: time budget ---------- */
-.pick-time { align-items: center; }
+.pick-time { display: inline-flex; align-items: center; gap: 8px; margin: 4px 0 10px; }
 .pick-fit { display: flex; align-items: center; gap: 6px; font-size: .9rem; font-weight: 600; color: var(--accent-text); margin-top: 4px; }
 
 /* ---------- Recommending to friends ---------- */
@@ -1976,9 +1983,16 @@ img.avatar.avatar-img.more-avatar { width: 48px; height: 48px; }
 .review-new { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px 18px; }
 
 /* A profile's shared pages (Progress · History · Ratings …), under the follower counts. */
-.profile-pages { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; }
-.profile-pages a { color: var(--text-2); font-weight: 600; }
-.profile-pages a:hover { color: var(--text); }
+/* Their pages as small pills rather than a run of plain words. */
+.profile-pages { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.profile-pages a { color: var(--text-2); font-weight: 600; padding: 3px 10px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); white-space: nowrap; }
+.profile-pages a:hover { color: var(--text); border-color: var(--surface-3); }
+/* Phones: badges and pages each one swipeable row, instead of stacking down a third of the screen. */
+@media (max-width: 700px) {
+    .profile-badges, .profile-pages { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+    .profile-badges::-webkit-scrollbar, .profile-pages::-webkit-scrollbar { display: none; }
+    .profile-badges > *, .profile-pages > * { flex-shrink: 0; }
+}
 
 /* A setting with its own dropdown inside a list of checkboxes (Settings → Spoilers). */
 .pref-inline { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
@@ -2210,3 +2224,8 @@ img.avatar.avatar-img.more-avatar { width: 48px; height: 48px; }
 .episode-actions .rating-picker.decimal { flex: 1 1 180px; }
 .links:empty { display: none; }
 .because-grid .poster-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Calendar list: a day's entries share the row (one entry is a full-width row, like History), instead of a narrow column each. */
+.cal-day .mini-list { grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); }
+/* Stats' first four charts: four across on a wide screen, two on a laptop, one on a phone (no gaps). */
+.stat-panels.stat-four { grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); }
+@media (min-width: 701px) and (max-width: 1199px) { .stat-panels.stat-four { grid-template-columns: 1fr 1fr; } }

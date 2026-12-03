@@ -12,20 +12,22 @@
         <button class="@(Type == MediaType.Show ? "on" : "")" @onclick="() => Switch(MediaType.Show)"><Icon Name="tv" Size="16" /> Shows</button>
     </div>
 </div>
-@if (Session.Me is not null)
-{
-    <div class="discover-links">
-        <a class="btn btn-sm" href="for-you"><Icon Name="star" Size="14" /> For you</a>
-        <a class="btn btn-sm btn-ghost" href="not-interested">Not interested</a>
-    </div>
-}
-<div class="chips">
+@* Three rows of controls at most: the lists (For you first, one swipeable row on phones), then seen titles and
+   the Not interested list. *@
+<div class="chips discover-chips">
+    @if (Session.Me is not null) { <a class="chip" href="for-you"><Icon Name="star" Size="12" /> For you</a> }
     @foreach (var (key, label) in Lists)
     {
         <button class="chip @(CurrentList == key ? "on" : "")" @onclick="() => Go(Type, key)">@label</button>
     }
 </div>
-@if (Session.Me is not null) { <SeenModePicker Value="seenMode" ValueChanged="m => seenMode = m" /> }
+@if (Session.Me is not null)
+{
+    <div class="discover-tools">
+        <SeenModePicker Value="seenMode" ValueChanged="m => seenMode = m" />
+        <a class="link-btn" href="not-interested">Not interested</a>
+    </div>
+}
 
 <ErrorBox Message="@error" OnRetry="Load" />
 @if (items.Count == 0 && loading) { <Spinner Shape="grid" /> }
