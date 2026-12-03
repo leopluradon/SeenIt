@@ -309,7 +309,7 @@ else { <h1>Settings</h1> }
             @* Each bar only exists at its own width (the tab bar below 900px, the top links above), so each editor shows there. *@
             <div class="wide-only">
                 <h3>Links at the top of the website</h3>
-                <p class="muted small">Home is always first. Pick the rest and their order; links that don't fit the window move into <b>More</b>, which also lists everything you haven't picked.</p>
+                <p class="muted small">Home is always first. What doesn't fit moves into <b>More</b>.</p>
                 <div class="tab-editor">
                     <div class="tab-row fixed"><Icon Name="home" Size="18" /><span>Home</span><span class="muted small">always first</span></div>
                     @for (var i = 0; i < topLinks.Count; i++)
@@ -339,7 +339,7 @@ else { <h1>Settings</h1> }
             </div>
             <div class="narrow-only">
                 <h3>Tabs at the bottom of the app</h3>
-                <p class="muted small">Pick up to @UiPrefs.MaxTabs, in order. “More” is always last and links to everything else. These tabs appear on phones and narrow windows.</p>
+                <p class="muted small">Up to @UiPrefs.MaxTabs tabs for phones, in order. “More” is always last.</p>
                 <div class="tab-editor">
                     @for (var i = 0; i < tabs.Count; i++)
                     {
@@ -382,7 +382,7 @@ else { <h1>Settings</h1> }
         </section>
         <section class="panel" id="time">
             <h2>Time</h2>
-            <p class="muted small">How long stretches of time read, like time watched. Hover one to see it the other way. Under a day it's always hours and minutes.</p>
+            <p class="muted small">How long stretches of time read, like time watched.</p>
             <div class="segmented">
                 <button class="@(Fmt.Time == TimeFormat.DaysHours ? "on" : "")" @onclick="() => SaveTime(TimeFormat.DaysHours)">Days and hours (48d 7h)</button>
                 <button class="@(Fmt.Time == TimeFormat.Hours ? "on" : "")" @onclick="() => SaveTime(TimeFormat.Hours)">Hours (1,159h)</button>
@@ -407,7 +407,7 @@ else { <h1>Settings</h1> }
         </section>
         <section class="panel" id="services">
             <h2>My streaming services</h2>
-            <p class="muted small">Tick the ones you pay for (or that are free). Where to watch shows them first, “Pick for me” and the watchlist can stick to them, and the rest are tucked away. Leave all unticked to treat every service the same.</p>
+            <p class="muted small">Tick the ones you have. Where to watch shows them first, and Pick for me and the watchlist can stick to them.</p>
             @if (services is null) { <Spinner /> }
             else if (services.Count == 0) { <p class="muted small">TMDB doesn't list services for this country.</p> }
             else
@@ -432,7 +432,7 @@ else { <h1>Settings</h1> }
         @if (Searching) { <h2 class="settings-group">@Groups.First(g => g.Key == "scores").Title</h2> }
         <section class="panel" id="ratings">
             <h2>Ratings</h2>
-            <p class="muted small">How you give and see ratings. Changing it never changes your ratings: 4½ stars and 9/10 are the same rating. Decimal ratings like 8.1 show rounded to the nearest half star in the 5-star view.</p>
+            <p class="muted small">How you give and see ratings. Switching never changes them: 4½ stars and 9/10 are the same rating.</p>
             <div class="segmented segmented-wrap">
                 <button class="@(Fmt.Scale == RatingScale.Ten ? "on" : "")" @onclick="() => SaveScale(RatingScale.Ten)">1–10</button>
                 <button class="@(Fmt.Scale == RatingScale.FiveStars ? "on" : "")" @onclick="() => SaveScale(RatingScale.FiveStars)">★ 5 stars, with halves</button>
@@ -440,7 +440,7 @@ else { <h1>Settings</h1> }
                 <button class="@(Fmt.Scale == RatingScale.Thumbs ? "on" : "")" @onclick="() => SaveScale(RatingScale.Thumbs)">👍 Liked / 👎 Didn't like</button>
             </div>
             <h3>To rate, on Home</h3>
-            <p class="muted small">What you've watched in the last @ToRateDays days and haven't rated, so you can rate it in one tap. A season shows up once you've seen every episode of it, and a show once it has ended and you've seen it all. Imports are left out. The same choice decides what the “Rate it?” prompt asks about right after you mark a movie or episode watched.</p>
+            <p class="muted small">What you watched in the last @ToRateDays days and haven't rated (imports left out). Also what the “Rate it?” prompt asks about.</p>
             <div class="chips" role="group" aria-label="What To rate suggests">
                 @foreach (var (key, name) in UserPrefs.ScoreKinds)
                 {
@@ -452,7 +452,7 @@ else { <h1>Settings</h1> }
         </section>
         <section class="panel" id="scores">
             <h2>Scores</h2>
-            <p class="muted small">Pick which scores show on movie, show, season and episode pages. The arrows set the order other sites' scores appear in. A dash means SeenIt doesn't have that score.</p>
+            <p class="muted small">Which scores show on title pages, in this order.</p>
             <div class="score-grid-wrap">
                 <table class="score-grid">
                     <thead><tr><th scope="col">Source</th>@foreach (var (_, kname) in UserPrefs.ScoreKinds) { <th scope="col" title="@kname"><span class="kind-long">@kname</span><span class="kind-short" aria-hidden="true">@(kname == "Episodes" ? "Ep." : kname.TrimEnd('s'))</span></th> }<th scope="col"><span class="sr-only">Order</span></th></tr></thead>
@@ -549,7 +549,7 @@ else { <h1>Settings</h1> }
         @if (Searching) { <h2 class="settings-group">@Groups.First(g => g.Key == "tracking").Title</h2> }
         <section class="panel" id="tracking">
             <h2>Dates & time zone</h2>
-            <p class="muted small">If you back-filled your history before logging things as you watch them, those plays are dated the day you entered them and skew habits like your favorite day of the week. Set the day you started tracking for real: plays per month, day-of-week, and month and year reviews only count plays from then on (earlier years get no review). Totals still count everything.</p>
+            <p class="muted small">The day you started logging as you watch. Charts and reviews only count plays from then, so back-filled history doesn't skew them; totals count everything.</p>
             <div class="field inline">
                 <label for="tracking-since">Started tracking</label>
                 <input id="tracking-since" type="date" value="@trackingSince" @onchange="SaveTrackingSince" />
@@ -574,12 +574,12 @@ else { <h1>Settings</h1> }
                     <option value="@WatchDefault.ReleaseDate">Record it on its release date</option>
                 </select>
             </div>
-            <p class="muted small">With either of the last two, a <Icon Name="calendar" Size="13" /> button next to ✓ still lets you pick any date. Marking a whole season or show, "up to here", and changing a play's date always ask.</p>
+            <p class="muted small">The <Icon Name="calendar" Size="13" /> button next to ✓ always lets you pick a date.</p>
             <label class="check">
                 <input type="checkbox" checked="@Fmt.Prefs.CountRewatches" @onchange='e => SavePrefs(p => p with { CountRewatches = (bool)e.Value! }, (bool)e.Value! ? "Rewatches count in stats" : "Stats count first watches only")' />
                 Count rewatches in stats and reviews
             </label>
-            <p class="muted small">Off: play counts, time watched and reviews count each movie and episode once, at its first watch. Your history keeps every play either way.</p>
+            <p class="muted small">Off: stats count each movie and episode once. Your history keeps every play either way.</p>
             <div class="field">
                 <label for="watchlist-on-watch">When something on your watchlist is marked watched</label>
                 <select id="watchlist-on-watch" class="fit-select" value="@Fmt.Prefs.WatchlistOnWatch"
@@ -589,7 +589,7 @@ else { <h1>Settings</h1> }
                     <option value="@WatchlistOnWatch.Keep">Leave it on the watchlist</option>
                 </select>
             </div>
-            <p class="muted small">For shows, this happens with the first episode you mark. Plays from media servers never ask; with “Ask me” the title stays on.</p>
+            <p class="muted small">For shows, with the first episode you mark.</p>
             <label class="check">
                 <input type="checkbox" checked="@Fmt.Prefs.PrivateNotes" @onchange='e => SavePrefs(p => p with { PrivateNotes = (bool)e.Value! }, (bool)e.Value! ? "Private notes on" : "Private notes hidden")' />
                 Private notes on movie and show pages
@@ -603,7 +603,7 @@ else { <h1>Settings</h1> }
                     <option value="@AutoRefresh.Never">Don't refresh</option>
                 </select>
             </div>
-            <p class="muted small">Covers marking things in another tab, your phone, and Jellyfin plays. With a Refresh button or no refresh, a page you're reading keeps what's on it; pull down or reload to update it.</p>
+            <p class="muted small">When something changes elsewhere: another tab, your phone, or a Jellyfin play.</p>
         </section>
 
         <section class="panel" id="jellyfin">
@@ -648,7 +648,7 @@ else { <h1>Settings</h1> }
                         <li>Copy it to the device running Kodi. In Kodi open <b>Settings → System → Add-ons</b> and turn on <b>Unknown sources</b>.</li>
                         <li>Go to <b>Add-ons → Install from zip file</b> and pick <code>service.seenit.zip</code>.</li>
                     </ol>
-                    <p class="muted small">Works with movies and episodes in your Kodi library on Kodi 19 or later. If you generate a new URL here, download the add-on again (or change the token in its settings).</p>
+                    <p class="muted small">For Kodi 19 or later. If you make a new URL, download the add-on again.</p>
                 }
                 else
                 {
@@ -701,7 +701,7 @@ else { <h1>Settings</h1> }
         </section>
         <section class="panel" id="letterboxd">
             <h2>Letterboxd auto-sync</h2>
-            <p class="muted small">Brings in new diary entries, ratings and likes from your public Letterboxd feed every few hours, so you can keep logging on Letterboxd. It reads the latest 50 entries, so import your full export once first for older ones. Entries you delete here aren't brought back.</p>
+            <p class="muted small">Brings in new diary entries, ratings and likes from your public Letterboxd feed every few hours. It reads your latest 50, so import your full export first.</p>
             @if (lb is { Username: { } lbUser })
             {
                 <div class="inline">
@@ -728,7 +728,7 @@ else { <h1>Settings</h1> }
         @if (Searching) { <h2 class="settings-group">@Groups.First(g => g.Key == "alerts").Title</h2> }
         <section class="panel" id="alerts">
             <h2>Alerts</h2>
-            <p class="muted small">When a new episode of a show you watch (or have on your watchlist) or a watchlist movie comes out, it shows under the bell <Icon Name="bell" Size="14" /> at the top. Dropped shows are left out.</p>
+            <p class="muted small">New episodes of your shows and watchlist movies show under the bell <Icon Name="bell" Size="14" /> on the day they come out.</p>
             @if (alerts is { } al)
             {
                 @* Only offered when the server can send email: otherwise there's nothing to choose. *@
@@ -743,7 +743,7 @@ else { <h1>Settings</h1> }
             }
             else { <Spinner /> }
             <h3 class="alert-kinds-head">What you hear about, and how</h3>
-            <p class="muted small">For each kind: in your alerts (the bell), as a push notification on devices where you've turned those on (below), both, or not at all. Push only buzzes the device and leaves your alerts list alone.</p>
+            <p class="muted small">For each kind: in your alerts (the bell), as a push notification, both, or off.</p>
             <div class="alert-kinds">
                 @foreach (var (kind, name, hint) in UserPrefs.AlertKinds)
                 {
@@ -760,13 +760,12 @@ else { <h1>Settings</h1> }
                     </div>
                 }
             </div>
-            <p class="muted small">"Someone watched your recommendation" is once per recommendation, and only for watching after you sent it. The morning email leaves out kinds that are off.</p>
         </section>
         @if (Platform.AppVersion is null || Platform.Notifications is not null)
         {
         <section class="panel" id="push">
             <h2>Push notifications</h2>
-            <p class="muted small">Get alerts as notifications on this device. Which kinds are pushed is set above. New episodes and releases come together, from 8 in the morning; the rest straight away.</p>
+            <p class="muted small">Get alerts as notifications on this device. Releases come together from 8 in the morning; the rest straight away.</p>
             @if (Platform.Notifications is { } native)
             {
                 @* The Android app: the phone's own notifications, collected in the background. *@
@@ -825,7 +824,7 @@ else { <h1>Settings</h1> }
             <h2>Calendar feed</h2>
             @if (alerts is { } cal)
             {
-                <p class="muted small">Subscribe in Google Calendar, Apple Calendar or Outlook to see releases there. Keep the link private: anyone with it can see your calendar.</p>
+                <p class="muted small">Subscribe in Google, Apple or Outlook Calendar to see releases there. Keep the link private.</p>
                 <div class="cal-link">
                     <input readonly value="@cal.CalendarUrl" aria-label="Calendar feed link" onfocus="this.select()" />
                     <button class="btn btn-sm" @onclick="() => Copy(cal.CalendarUrl)"><Icon Name="copy" Size="14" /> Copy</button>
@@ -841,7 +840,7 @@ else { <h1>Settings</h1> }
             <h2>RSS feeds</h2>
             @if (alerts is { } fd)
             {
-                <p class="muted small">RSS links for feed readers and automations (JSON Feed too: swap <code>.rss</code> for <code>.json</code>). They use your private key, so keep them to yourself. Each list has its own feed on its page.</p>
+                <p class="muted small">RSS links for feed readers (swap <code>.rss</code> for <code>.json</code> for JSON Feed). Keep them private.</p>
                 @foreach (var (label, url) in new[] { ("Watchlist", fd.WatchlistFeed), ("History", fd.HistoryFeed) })
                 {
                     if (url is null) continue;
@@ -856,7 +855,7 @@ else { <h1>Settings</h1> }
         </section>
         <section class="panel" id="private-link">
             <h2>Private link</h2>
-            <p class="muted small">Your calendar link, private-list feeds and watchlist and history feeds all use one private key. If you've shared one by mistake, make a new key: the old links all stop working, so anything subscribed to them needs the new ones.</p>
+            <p class="muted small">Your calendar link and feeds share one private key. Shared one by mistake? Make a new key: the old links stop working.</p>
             <button class="btn btn-sm" @onclick="NewCalendarUrl">Make a new private link</button>
         </section>
         }
@@ -865,7 +864,7 @@ else { <h1>Settings</h1> }
         @if (Searching) { <h2 class="settings-group">@Groups.First(g => g.Key == "data").Title</h2> }
         <section class="panel" id="imports">
             <h2>Import</h2>
-            <p class="muted small">Re-importing is safe: a play you already have (logged here, by Jellyfin or by another import, within a day of the same date) is skipped, while separate viewings are all kept. Ratings are updated; watchlist and list entries aren't doubled.</p>
+            <p class="muted small">Re-importing is safe: plays you already have are skipped, and nothing is doubled.</p>
             <PartsPicker @bind-Value="importParts" Label="What to import" />
             <div class="import-since">
                 <label class="check small">
@@ -898,7 +897,7 @@ else { <h1>Settings</h1> }
                         <li>On letterboxd.com open <b>Settings → Data → Export your data</b>.</li>
                         <li>Upload the <code>.zip</code> as-is.</li>
                     </ol>
-                    <p class="muted small">Imports your diary, watched films, ratings (★ × 2), watchlist, lists, favorite films and likes. Films are matched by title and year, or through Letterboxd's own link to TMDB. TV series logged on Letterboxd can't be imported.</p>
+                    <p class="muted small">Imports your diary, ratings, watchlist, lists, favorites and likes. TV series can't be imported.</p>
                     <label class="btn @(uploading ? "disabled" : "")"><Icon Name="upload" Size="16" /> Upload Letterboxd export
                         <InputFile OnChange="e => Upload(ImportKind.Letterboxd, e)" accept=".zip,.csv,application/zip,application/x-zip-compressed,text/csv,text/comma-separated-values" class="visually-hidden" disabled="@uploading" />
                     </label>
@@ -909,7 +908,7 @@ else { <h1>Settings</h1> }
                         <li>On imdb.com open <b>Your ratings</b>, your <b>Watchlist</b> or any list, then <b>⋯ → Export</b>.</li>
                         <li>Upload the <code>.csv</code> files (one at a time, or zipped together). Keep the watchlist's file name containing “watchlist”.</li>
                     </ol>
-                    <p class="muted small">Imports ratings, the watchlist and lists, matched exactly by IMDb id. Rated movies count as watched (dated when you rated them) unless you untick History.</p>
+                    <p class="muted small">Imports ratings, the watchlist and lists. Rated movies count as watched unless you untick History.</p>
                     <label class="btn @(uploading ? "disabled" : "")"><Icon Name="upload" Size="16" /> Upload IMDb export
                         <InputFile OnChange="e => Upload(ImportKind.Imdb, e)" accept=".zip,.csv,application/zip,application/x-zip-compressed,text/csv,text/comma-separated-values" class="visually-hidden" disabled="@uploading" />
                     </label>
@@ -920,7 +919,7 @@ else { <h1>Settings</h1> }
                         <li>Find the data export zip you downloaded from TV Time (its GDPR export).</li>
                         <li>Upload the whole <code>.zip</code>.</li>
                     </ol>
-                    <p class="muted small">Imports every episode you marked watched, with its date, and shows saved “for later” as your watchlist. Shows are matched through TheTVDB ids where the export has them. TV Time's movies can't be imported.</p>
+                    <p class="muted small">Imports every episode you marked watched, with its date, and your “for later” shows as your watchlist. Movies can't be imported.</p>
                     <label class="btn @(uploading ? "disabled" : "")"><Icon Name="upload" Size="16" /> Upload TV Time export
                         <InputFile OnChange="e => Upload(ImportKind.TvTime, e)" accept=".zip,.csv,application/zip,application/x-zip-compressed,text/csv" class="visually-hidden" disabled="@uploading" />
                     </label>
@@ -931,7 +930,7 @@ else { <h1>Settings</h1> }
                         <li>On simkl.com open <b>Settings → Backup &amp; Export</b> and download a backup.</li>
                         <li>Upload the <code>.zip</code>, <code>.json</code> or <code>.csv</code>.</li>
                     </ol>
-                    <p class="muted small">Imports movies, shows and anime (as shows), ratings and plan-to-watch. The JSON backup has every episode's date; the CSV only says how far you got, so those episodes come in without dates.</p>
+                    <p class="muted small">Imports movies, shows, anime, ratings and plan-to-watch. Use the JSON backup to keep episode dates.</p>
                     <label class="btn @(uploading ? "disabled" : "")"><Icon Name="upload" Size="16" /> Upload Simkl backup
                         <InputFile OnChange="e => Upload(ImportKind.Simkl, e)" accept=".zip,.json,.csv,application/zip,application/x-zip-compressed,application/json,text/csv" class="visually-hidden" disabled="@uploading" />
                     </label>
@@ -943,7 +942,7 @@ else { <h1>Settings</h1> }
                         <li>In Reports, list your movies (and for TV, your episodes or seasons) and export to CSV.</li>
                         <li>Upload the <code>.csv</code>.</li>
                     </ol>
-                    <p class="muted small">Fills in <a href="library">My library</a> with what's on your server, as “Media server”. It doesn't mark anything watched. A name and year is enough; a TMDB or IMDb column matches exactly, and for TV, Series and Season columns record which seasons you have.</p>
+                    <p class="muted small">Fills in <a href="library">My library</a> with what's on your server (nothing is marked watched). A name and year is enough.</p>
                     <label class="btn @(uploading ? "disabled" : "")"><Icon Name="upload" Size="16" /> Upload Jellyfin report
                         <InputFile OnChange="e => Upload(ImportKind.MediaServer, e)" accept=".csv,text/csv" class="visually-hidden" disabled="@uploading" />
                     </label>
@@ -971,7 +970,7 @@ else { <h1>Settings</h1> }
                                 @if (pv.Favorites > 0) { <li><b>@pv.Favorites.ToString("N0")</b> favorite@(pv.Favorites == 1 ? "" : "s")</li> }
                                 @if (pv.Library > 0) { <li><b>@pv.Library.ToString("N0")</b> librar@(pv.Library == 1 ? "y entry" : "y entries")</li> }
                             </ul>
-                            <p class="muted small">Anything you already have is skipped. Titles are matched on TMDB as it runs, which can take a few minutes; you can undo the whole import afterwards.</p>
+                            <p class="muted small">Anything you already have is skipped. It can take a few minutes, and you can undo it afterwards.</p>
                         }
                         <div class="inline">
                             <button class="btn btn-primary" disabled="@(uploading || pv.Total == 0)" @onclick="ConfirmImport"><Icon Name="upload" Size="16" /> @(uploading ? "Starting…" : "Import")</button>
@@ -1094,7 +1093,7 @@ else { <h1>Settings</h1> }
             <div class="import-since">
                 <label class="check small">
                     <input type="checkbox" checked="@clearBeforeOn" @onchange="e => { clearBeforeOn = e.Value is true; if (clearBeforeOn) clearBefore ??= DateOnly.FromDateTime(DateTime.Today); }" />
-                    <span><b>Only what's dated before</b> <span class="muted">this day (the day itself is kept): plays by when you watched them, ratings by when you gave them, watchlist and list entries by when you added them. Plays with no date, your lists themselves and show statuses stay.</span></span>
+                    <span><b>Only what's dated before</b> <span class="muted">this day (kept): what you watched, rated or added before it. Undated plays and your lists stay.</span></span>
                 </label>
                 @if (clearBeforeOn)
                 {

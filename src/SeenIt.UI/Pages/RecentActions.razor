@@ -6,7 +6,7 @@
 <PageTitle>Recent actions · SeenIt</PageTitle>
 
 <div class="page-head"><h1>Recent actions</h1></div>
-<p class="muted small">Everything you've done in the last 48 hours. Undo puts things back the way they were before that action: plays come back or go, ratings, statuses, lists, watchlist and favorites return to what they were. Undoing an older action after newer ones on the same title takes it back to before the older one. Imports have their own undo in <a href="settings?tab=data#imports">Settings → Import</a>.</p>
+<p class="muted small">Your changes from the last 48 hours. Undo any of them; imports have their own undo in <a href="settings?tab=data#imports">Settings → Import</a>.</p>
 
 <ErrorBox Message="@error" OnRetry="Load" />
 @if (items is null && error is null) { <Spinner Shape="list" /> }

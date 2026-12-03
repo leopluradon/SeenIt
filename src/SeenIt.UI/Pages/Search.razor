@@ -19,7 +19,7 @@
         @if (Exact) { <Icon Name="check" Size="14" /> } Exact match
     </button>
 </div>
-<p class="muted small search-hint">Also takes an IMDb or TMDB id or link, like tt0133093 or themoviedb.org/tv/1400.</p>
+@if (string.IsNullOrWhiteSpace(Q)) { <p class="muted small search-hint">Also takes an IMDb or TMDB id or link, like tt0133093.</p> }
 
 <ErrorBox Message="@error" />
 @if (string.IsNullOrWhiteSpace(Q) && recent.Count > 0)

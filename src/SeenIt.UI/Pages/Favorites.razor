@@ -11,7 +11,7 @@
 <div class="page-head">
     <h1>@(Other is { } o ? $"{o}'s favorites" : "Favorites")</h1>
 </div>
-@if (Mine) { <p class="muted small">Your four favorite movies and four favorite shows, in your order. They're shown on your profile. Add one with the heart on any movie or show.</p> }
+@if (Mine) { <p class="muted small">Four movies and four shows, shown on your profile. Add one with the heart on any title.</p> }
 
 <ErrorBox Message="@error" OnRetry="Load" />
 @if (items is null && error is null) { <Spinner Shape="grid" /> }

@@ -9,7 +9,7 @@
 @if (Other is { } owner) { <nav class="crumbs"><a href="@Fmt.UserHref(owner)"><Icon Name="chevron-left" Size="16" /> @owner</a></nav> }
 
 <div class="page-head"><h1>@(Other is { } o ? $"{o}'s completionist" : "Completionist")</h1></div>
-<p class="muted small">Directors, actors and writers whose movies @(Mine ? "you watch" : "they watch") most, and how many of each one's @(Mine ? "you've" : "they've") seen. Released movies count, apart from obscure ones (under @Filmography.MinVotes votes on TMDB) not seen; talk shows and appearances as themselves don't. Finishing someone earns the Completionist badge.</p>
+<p class="muted small">How close @(Mine ? "you are" : "they are") to seeing every movie of the people @(Mine ? "you watch" : "they watch") most.</p>
 
 <ErrorBox Message="@error" OnRetry="Load" />
 @if (items is null && error is null) { <Spinner /> <p class="muted small center">Looking up filmographies… the first time takes a little while.</p> }

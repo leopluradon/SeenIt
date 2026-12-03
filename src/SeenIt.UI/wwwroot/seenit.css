@@ -2209,3 +2209,4 @@ img.avatar.avatar-img.more-avatar { width: 48px; height: 48px; }
 /* Season page: an episode's rating slider goes onto its own line rather than running off the card. */
 .episode-actions .rating-picker.decimal { flex: 1 1 180px; }
 .links:empty { display: none; }
+.because-grid .poster-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

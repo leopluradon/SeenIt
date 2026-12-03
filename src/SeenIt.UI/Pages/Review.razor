@@ -129,7 +129,7 @@ else if (r is not null)
             }
             <div class="stat"><span class="stat-value">@t.Ratings.ToString("N0")</span><span class="stat-label">ratings@(r.AverageRating is { } avg ? $" · avg {Fmt.Avg(avg)}" : "")</span></div>
         </section>
-        <p class="muted small center-text">Compared with @r.PreviousLabel · times in @r.TimeZone</p>
+        <p class="muted small center-text">Compared with @r.PreviousLabel</p>
         @if (r.TrackingSince is { } ts && PeriodStart <= ts) { <TrackingNote Center="true" /> }
 
         @if (goals is { Count: > 0 })

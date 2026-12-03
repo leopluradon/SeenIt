@@ -3,7 +3,7 @@
 @inject Toasts Toasts
 <Modal Open="Open" OpenChanged="Close" Title="@($"Do you own {Title}?")">
     <div class="stack">
-        <p class="muted small">Your library is what you own, separate from what you've watched. Tick every format you have it in@(Type == MediaType.Show ? ", and for a show whether it's all of it or some seasons" : ""). Plex and Jellyfin fill in what's on your server (Settings → Media servers), and you can import your Jellyfin library (Settings → Import).</p>
+        <p class="muted small">Tick every format you own it in@(Type == MediaType.Show ? ", and whether it's all of it or some seasons" : "").</p>
         <div class="owned-formats">
             @foreach (var f in Enum.GetValues<OwnedFormat>())
             {

@@ -9,7 +9,7 @@
 @if (Other is { } owner) { <nav class="crumbs"><a href="@Fmt.UserHref(owner)"><Icon Name="chevron-left" Size="16" /> @owner</a></nav> }
 
 <div class="page-head"><h1>@(Other is { } o ? $"{o}'s reviews" : "Your reviews")</h1></div>
-@if (Mine) { <p class="muted small">Write one from any movie, show or episode page; about one of your viewings, it's a diary entry and shows in your History too. Each has its own audience (who can read it), starting from <a href="settings?tab=account#privacy">your default</a>.</p> }
+@if (Mine) { <p class="muted small">Write one from any movie, show or episode page.</p> }
 
 <ErrorBox Message="@error" OnRetry="Load" />
 @if (reviews is null && error is null) { <Spinner Shape="list" /> }

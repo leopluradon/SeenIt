@@ -15,7 +15,7 @@
         <button class="@(type == MediaType.Show ? "on" : "")" @onclick="() => Set(() => type = MediaType.Show)">Shows</button>
     </div>
 </div>
-<p class="muted small">What you own, separate from what you've watched, in as many formats as you have it (and for shows, which seasons). Add things with <b>Own it</b> on any movie or show; Plex and Jellyfin add what lands on your server (Settings → Media servers), and you can import what's already there (Settings → Import).</p>
+<p class="muted small">What you own, and in which formats. Add things with <b>Own it</b> on any movie or show.</p>
 
 <ErrorBox Message="@error" OnRetry="Load" />
 @if (items is null && error is null) { <Spinner Shape="grid" /> }

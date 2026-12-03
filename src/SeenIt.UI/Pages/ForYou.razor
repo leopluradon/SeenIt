@@ -12,7 +12,7 @@
         <button class="@(filter == MediaType.Show ? "on" : "")" @onclick="() => filter = MediaType.Show">Shows</button>
     </div>
 </div>
-<p class="muted small">Picked from what you've rated highly and watched lately, leaving out what you've seen, rated or have on your watchlist. Tap × on anything you're not interested in.</p>
+<p class="muted small">Based on what you've rated highly and watched lately.</p>
 
 <ErrorBox Message="@error" OnRetry="Load" />
 @if (data is null && error is null) { <Spinner Shape="grid" /> }
@@ -27,10 +27,11 @@ else if (data is not null)
     var top = data.Top.Where(i => filter is null || i.Media.Type == filter).ToList();
     <section class="row-section">
         <div class="section-head"><h2>Top picks</h2></div>
-        <div class="poster-grid">
+        @* One short line per pick ("Like The Sopranos"); the full reason is its tooltip. *@
+        <div class="poster-grid because-grid">
             @foreach (var i in top)
             {
-                <PosterCard Media="i.Media" Sub="@($"Because you liked {i.Because}")" SubTitle="@($"Because you liked {i.Because}")" OnDismiss="Dismiss" @key="(i.Media.Type, i.Media.TmdbId)" />
+                <PosterCard Media="i.Media" Sub="@($"Like {i.Because}")" SubTitle="@($"Because you liked {i.Because}")" OnDismiss="Dismiss" @key="(i.Media.Type, i.Media.TmdbId)" />
             }
         </div>
     </section>
