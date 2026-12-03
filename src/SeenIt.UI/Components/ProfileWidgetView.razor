@@ -47,14 +47,11 @@
 
         case "recent":
             @if (P.Recent.Count == 0) { <Nothing Text="Nothing watched yet." /> }
-            <div class="poster-scroller">
-                @foreach (var h in P.Recent)
+            @* The same wide cards as Recently watched on Home (and grouped the same way, if you group there). *@
+            <div class="card-scroller wide-scroller">
+                @foreach (var g in PlayGroup.Make(P.Recent.Select(h => (h, (UserCard?)null)), Fmt.Prefs.GroupsEpisodes("recent"), P.Recent.Count))
                 {
-                    <PosterCard Media="@(new MediaSummary(h.Type == MediaType.Movie ? MediaType.Movie : MediaType.Show, h.TmdbId, h.Title, null, h.PosterPath, null, null, null))"
-                                Href="@(h.Type == MediaType.Episode ? Fmt.EpisodeHref(h.TmdbId, h.SeasonNumber, h.EpisodeNumber) : null)" Detail="@h.EpisodeTitle" Mark="h.Mark" TitleHref="@(h.Type == MediaType.Episode ? $"show/{h.TmdbId}" : null)" DetailSeen="@(h.YouWatched ?? true)" Ctx="@Menu.Play(h, P.IsMe)"
-                                Sub="@(h.Type == MediaType.Episode ? Fmt.Ep(h.SeasonNumber, h.EpisodeNumber) : "")" MarkOnPoster="true"
-                                Corner="@Fmt.Ago(h.WatchedAt)" CornerTitle="@($"Watched {Fmt.Exact(h.WatchedAt)}")"
-                                ShowScore="false" @key="h.Id" />
+                    <WideCard Group="g" Mine="P.IsMe" @key="g.Latest.Id" />
                 }
             </div>
             break;

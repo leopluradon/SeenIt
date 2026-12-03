@@ -248,7 +248,9 @@ html.has-ptr, html.has-ptr body { overscroll-behavior-y: contain; }
 .list-choice.on .check-dot { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 
 /* ---------- Page structure ---------- */
-.page-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
+/* Title and its buttons together on the left; only the last control (tabs, a main action) goes to the right. */
+.page-head { display: flex; align-items: center; gap: 12px 16px; flex-wrap: wrap; margin-bottom: 16px; }
+.page-head > :last-child:not(:first-child):not(p) { margin-left: auto; }
 .page-head h1 { margin: 0; }
 .page-head p { margin: 4px 0 0; }
 .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
@@ -2168,22 +2170,6 @@ img.avatar.avatar-img.more-avatar { width: 48px; height: 48px; }
 /* A new follower in Notifications: their avatar where a poster would be. */
 .notif-avatar { width: 44px; height: 66px; flex-shrink: 0; display: grid; place-items: center; }
 .mini-item .notif-avatar .avatar-notif { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; font-size: 1.1rem; display: grid; place-items: center; }
-/* Labels on the poster itself (Recently watched): when, bottom right; "Season finale", top left. */
-.poster-corner { position: absolute; bottom: 6px; right: 6px; background: rgba(0, 0, 0, .78); color: #fff; font-size: .7rem; font-weight: 700; padding: 1px 7px; border-radius: 999px; white-space: nowrap; }
-.poster-epmark { position: absolute; top: 6px; left: 6px; }
-.poster-epmark .ep-badge { background: rgba(0, 0, 0, .78); box-shadow: 0 1px 4px rgba(0, 0, 0, .4); }
-.poster-epmark .ep-badge-finale { color: #ff8a8a; }
-.poster-epmark .ep-badge-premiere { color: #9fbfff; }
-/* No line under the title (a movie in Recently watched): ⋯ sits on the title's last line, so keep text clear of it. */
-.poster-sub:empty { display: none; }
-.poster-card:has(.poster-sub:empty) .poster-title { padding-right: 26px; }
-/* On a poster the badge keeps its full wording: if the poster is too narrow (big text on a small phone) it wraps onto two lines. */
-.poster-epmark { right: 6px; }
-.poster-epmark .ep-badge { max-width: 100%; white-space: normal; font-size: .64rem; letter-spacing: 0; line-height: 1.3; padding: 1px 6px; border-radius: 8px; vertical-align: top; }
-.poster-epmark .ep-badge-series-finale { background: var(--accent); color: var(--on-accent); }
-.poster-sub-person { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.poster-person { position: absolute; bottom: 6px; left: 6px; border-radius: 50%; box-shadow: 0 1px 4px rgba(0, 0, 0, .6); }
-.poster .poster-person .avatar-poster { width: 24px; height: 24px; border-radius: 50%; font-size: .72rem; display: grid; place-items: center; border: 2px solid rgba(0, 0, 0, .6); object-fit: cover; }
 /* Wide cards (Recently watched, Friends' activity): the episode's still or a backdrop, text on it. */
 .card-scroller.wide-scroller { grid-auto-columns: 280px; align-items: start; }
 @media (max-width: 700px) { .card-scroller.wide-scroller { grid-auto-columns: 236px; } }

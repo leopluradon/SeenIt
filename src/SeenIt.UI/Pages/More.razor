@@ -73,7 +73,7 @@ else
             new("Calendar", "calendar", "calendar", Also: "upcoming schedule airing releases"),
             new("Watchlist", "bookmark", "watchlist", Also: "want to watch later queue"),
             new("History", "history", "history", Also: "watched plays log diary"),
-            new("Release alerts", "bell", "notifications", Also: "notifications alerts push new episodes"),
+            new("Alerts", "bell", "notifications", Also: "notifications release alerts push new episodes"),
         ]);
         yield return ("Find something", [
             new("Search", "search", "search", Also: "find titles people"),
@@ -90,8 +90,8 @@ else
         ]);
         yield return ("Stats", [
             new("Stats", "chart", "stats", Also: "statistics numbers hours"),
-            new($"{today:MMMM} so far", "clock", $"review/{today.Year}/{today.Month}"),
-            new($"{today.Year} so far", "chart", $"review/{today.Year}"),
+            new("Month in review", "clock", $"review/{today.Year}/{today.Month}", Also: $"{today:MMMM} so far month"),
+            new("Year in review", "chart", $"review/{today.Year}", Also: $"{today.Year} so far year wrapped"),
             new("Goals", "target", "goals", Also: "challenges yearly target"),
             new("Completionist", "check", "completionist", Also: "badges filmography complete director actor"),
         ]);

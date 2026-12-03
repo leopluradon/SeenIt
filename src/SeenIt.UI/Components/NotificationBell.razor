@@ -2,7 +2,7 @@
 @implements IDisposable
 @inject ApiClient Api
 @inject NavigationManager Nav
-<a href="notifications" class="icon-btn bell @(unread > 0 ? "has-unread" : "")" aria-label="@(unread > 0 ? $"{unread} new release alert{(unread == 1 ? "" : "s")}" : "Release alerts")">
+<a href="notifications" class="icon-btn bell @(unread > 0 ? "has-unread" : "")" aria-label="@(unread > 0 ? $"{unread} new alert{(unread == 1 ? "" : "s")}" : "Alerts")">
     <Icon Name="bell" />
     @if (unread > 0) { <span class="bell-badge">@(unread > 99 ? "99+" : unread.ToString())</span> }
 </a>
