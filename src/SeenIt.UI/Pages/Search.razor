@@ -109,11 +109,12 @@ else if (!string.IsNullOrWhiteSpace(Q))
                 </div>
             }
             <div class="@(all ? "cast-scroller" : "people-grid")">
-                @foreach (var p in all ? peopleItems.Take(PeopleShown) : peopleItems)
+                @* The preview row on All leads with people who have a photo (a row of blank ones looks broken). *@
+                @foreach (var p in all ? peopleItems.OrderBy(x => x.ProfilePath is null).Take(PeopleShown) : peopleItems)
                 {
                     <a class="cast" href="@($"person/{p.Id}")" @key="p.Id">
                         @if (Img.Profile(p.ProfilePath) is { } src) { <img src="@src" alt="" loading="lazy" /> }
-                        else { <div class="cast-fallback">@p.Name[..1]</div> }
+                        else { <div class="cast-fallback" title="No photo"><Icon Name="user" Size="34" /></div> }
                         <div class="cast-name">@p.Name</div>
                         <div class="cast-role muted small">@PersonSub(p)</div>
                     </a>

@@ -27,7 +27,7 @@
 {
     var hits = Groups().SelectMany(g => g.Links.Where(l => l.Show && Hit(l, g.Title, q))).DistinctBy(l => l.Href).ToList();
     <nav class="more-grid more-hits" aria-label="Matching pages">
-        @foreach (var l in hits) { <a href="@l.Href" @key="l.Href"><Icon Name="@l.Icon" Size="20" /><span>@l.Label</span></a> }
+        @foreach (var l in hits) { <a href="@l.Href" @key="l.Href"><Icon Name="@l.Icon" Size="20" /><span>@Shown(l.Label)</span></a> }
         <a href="@($"settings?q={Uri.EscapeDataString(q)}")"><Icon Name="settings" Size="20" /><span>Settings: “@q”</span></a>
         <a href="@($"search?q={Uri.EscapeDataString(q)}")"><Icon Name="search" Size="20" /><span>Search titles: “@q”</span></a>
     </nav>
@@ -43,7 +43,7 @@ else
         <nav class="more-grid" aria-label="@title">
             @foreach (var l in shown)
             {
-                <a href="@l.Href" @key="l.Href"><Icon Name="@l.Icon" Size="20" /><span>@l.Label</span></a>
+                <a href="@l.Href" @key="l.Href"><Icon Name="@l.Icon" Size="20" /><span>@Shown(l.Label)</span></a>
             }
         </nav>
     </section>
@@ -53,6 +53,9 @@ else
 <button class="btn btn-block more-signout" @onclick="Logout"><Icon Name="logout" Size="18" /> Sign out</button>
 
 @code {
+    // Where a long word has to break on a narrow phone, break it with a hyphen ("Recommend-ations"), not mid-letter.
+    private static string Shown(string label) => label.Replace("Recommendations", "Recommend\u00ADations");
+
     private sealed record Link(string Label, string Icon, string Href, bool Show = true, string Also = "");
     private string find = "";
 
@@ -102,7 +105,7 @@ else
             new("Settings", "settings", "settings", Also: "preferences account password theme spoilers privacy"),
             new("Customize tabs", "menu", "settings#layout", Also: "navigation bar bottom tabs order"),
             new("Duplicates", "copy", "duplicates", Also: "double plays cleanup"),
-            new("Recent actions (undo)", "repeat", "recent", Also: "undo mistake revert"),
+            new("Recent actions", "repeat", "recent", Also: "undo mistake revert"),
             new("Admin", "shield", "admin", Session.Me?.IsAdmin == true),
         ]);
     }

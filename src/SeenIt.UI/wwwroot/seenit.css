@@ -20,6 +20,7 @@
     --accent-rgb: 236, 63, 79;     /* --accent as numbers */
     --accent-2: #ff7a59;           /* second stop of accent gradients */
     --accent-3-rgb: 139, 61, 255;  /* the purple in the avatar and review highlights */
+    --danger-rgb: 239, 68, 68;     /* destructive actions and warnings: always red, whatever the accent */
     --accent-text: #ffb3ba;        /* light accent for text on dark tints */
     --on-accent: #fff;             /* text on solid accent */
     --ok-rgb: 60, 207, 122;
@@ -174,8 +175,8 @@ p.center { display: block; }
 .btn-on { border-color: var(--accent); color: var(--accent-hover); background: var(--accent-soft); }
 .btn-watched { background: var(--ok-soft); border-color: rgba(var(--ok-rgb), .45); color: var(--ok); }
 .btn-watched:hover { background: rgba(var(--ok-rgb), .22); color: var(--ok); }
-.btn-danger { background: transparent; border-color: rgba(var(--accent-rgb), .5); color: var(--accent-hover); }
-.btn-danger:hover { background: var(--accent-soft); }
+.btn-danger { background: transparent; border-color: rgba(var(--danger-rgb), .55); color: rgb(var(--danger-rgb)); }
+.btn-danger:hover { background: rgba(var(--danger-rgb), .14); }
 .btn-check { width: 34px; padding: 0; border-radius: 50%; }
 .btn-check:hover { background: var(--ok-soft); color: var(--ok); border-color: var(--ok); }
 
@@ -224,7 +225,7 @@ html.has-ptr, html.has-ptr body { overscroll-behavior-y: contain; }
 .pill { display: inline-block; padding: 2px 9px; border-radius: 999px; background: var(--surface-3); color: var(--text-2); font-size: .76rem; font-weight: 650; }
 .pill-sm { font-size: .7rem; padding: 0 7px; margin-left: 6px; }
 .pill-ok { background: var(--ok-soft); color: var(--ok); }
-.pill-bad { background: var(--accent-soft); color: var(--accent-hover); }
+.pill-bad { background: rgba(var(--danger-rgb), .16); color: rgb(252, 129, 129); }
 
 /* ---------- Modal ---------- */
 .modal-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, .6); z-index: 80; animation: fade .15s; }
@@ -691,9 +692,10 @@ a.cast { color: var(--text); }
 .more-grid a { display: flex; align-items: center; gap: 12px; padding: 13px 14px; min-height: 52px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); color: var(--text); font-weight: 600; font-size: .92rem; }
 .more-grid a:hover { border-color: var(--surface-3); background: var(--surface-2); color: var(--text); }
 .more-grid a svg { color: var(--accent-hover); flex: none; }
-.more-grid a span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Labels wrap (hyphenating a long word) rather than being cut off. */
+.more-grid a span { min-width: 0; overflow: hidden; overflow-wrap: break-word; hyphens: auto; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .more-signout { margin: 8px 0 24px; color: var(--accent-hover); }
-@media (max-width: 420px) { .more-grid { grid-template-columns: 1fr 1fr; } .more-grid a { padding: 12px; gap: 10px; font-size: .88rem; } }
+@media (max-width: 420px) { .more-grid { grid-template-columns: 1fr 1fr; } .more-grid a { padding: 10px 10px 10px 12px; gap: 8px; font-size: .88rem; } }
 
 /* ---------- Phones ---------- */
 /* The top nav goes at 900px, so the tab bar takes over from there down (tablets in portrait, phones in landscape too). */
@@ -1239,7 +1241,7 @@ img.avatar-img { object-fit: cover; padding: 0; background: var(--surface-2); di
 .rule-summary { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 12px; }
 .feed-label { flex: none; width: 80px; font-weight: 600; font-size: .85rem; }
 .format-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; }
-.sort-pick { display: inline-flex; align-items: center; gap: 6px; } .sort-pick select { width: auto; }
+.sort-pick { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; } .sort-pick select { width: auto; min-width: 0; max-width: 100%; text-overflow: ellipsis; }
 
 .note-panel { display: flex; flex-direction: column; gap: 6px; }
 .note-panel label { font-weight: 650; }
@@ -1281,7 +1283,7 @@ img.avatar-img { object-fit: cover; padding: 0; background: var(--surface-2); di
 .settings-card:hover { border-color: var(--accent); color: var(--text); }
 .settings-back { margin-bottom: 4px; }
 @media (min-width: 701px) { .settings-back { display: none; } }
-.danger-zone { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }
+.danger-zone { border-color: color-mix(in srgb, rgb(var(--danger-rgb)) 45%, var(--border)); }
 .when-btn { padding-left: 8px; padding-right: 8px; }
 .ep-item:has(.when-btn) > .ep-row.has-actions { padding-right: 196px; }
 .ep-item:has(.when-btn) > .ep-row.has-action { padding-right: 104px; }
@@ -2220,3 +2222,5 @@ img.avatar.avatar-img.more-avatar { width: 48px; height: 48px; }
     .home-skel-banner { height: 56px; }
 }
 @media (max-width: 400px) { .review-tile-icon { display: none; } .review-tile { padding-left: 12px; } }
+/* Season page: an episode's rating slider goes onto its own line rather than running off the card. */
+.episode-actions .rating-picker.decimal { flex: 1 1 180px; }

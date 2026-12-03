@@ -10,7 +10,7 @@
             {
                 <a class="cast" href="@($"person/{c.Id}")" @key="c.Id">
                     @if (Img.Profile(c.ProfilePath) is { } src) { <img src="@src" alt="" loading="lazy" /> }
-                    else { <div class="cast-fallback">@c.Name[..1]</div> }
+                    else { <div class="cast-fallback" title="No photo"><Icon Name="user" Size="34" /></div> }
                     <div class="cast-name">@c.Name</div>
                     <div class="cast-role muted small">@c.Character</div>
                     @if (c.EpisodeCount is > 0) { <div class="cast-role muted small"><Spoiler Force="BlurEpisodeCounts">@c.EpisodeCount episode@(c.EpisodeCount == 1 ? "" : "s")</Spoiler></div> }

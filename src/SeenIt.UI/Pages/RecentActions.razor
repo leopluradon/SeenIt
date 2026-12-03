@@ -24,7 +24,7 @@ else if (items is not null)
                         @if (a.PosterPath is not null) { <img src="@Img.Poster(a.PosterPath, "w92")" alt="" loading="lazy" /> }
                         else { <span class="recent-icon"><Icon Name="@IconFor(a.Kind)" Size="18" /></span> }
                         <div class="recent-body">
-                            <div><b>@Verb(a)</b> @if (a.Title is { } t) { <a href="@Href(a)">@t</a>@(Where(a)) }</div>
+                            <div><b>@Verb(a)</b>@if (a.Title is { } t) { @(" ")<a href="@Href(a)">@t</a>@(Where(a)) }</div>
                             <div class="muted small">@a.At.ToLocalTime().ToString(Fmt.TimeOnly)@(a.Detail is { Length: > 0 } d && ShowDetail(a.Kind) ? $" · {d}" : "")@(a.UndoneAt is { } u ? $" · undone {u.ToLocalTime().ToString(Fmt.TimeOnly)}" : "")</div>
                         </div>
                         @if (a.CanUndo) { <button class="btn btn-sm" disabled="@(busy == a.Id)" @onclick="() => Undo(a)"><Icon Name="repeat" Size="14" /> Undo</button> }

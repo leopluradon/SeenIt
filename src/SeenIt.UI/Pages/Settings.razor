@@ -731,11 +731,14 @@ else { <h1>Settings</h1> }
             <p class="muted small">When a new episode of a show you watch (or have on your watchlist) or a watchlist movie comes out, it shows under the bell <Icon Name="bell" Size="14" /> at the top. Dropped shows are left out.</p>
             @if (alerts is { } al)
             {
-                <label class="check @(al.EmailAvailable ? "" : "disabled")">
-                    <input type="checkbox" checked="@al.Emails" disabled="@(!al.EmailAvailable)" @onchange="e => SaveAlerts(new AlertSettingsRequest(Emails: (bool)e.Value!))" />
-                    Also email me a short list each morning something comes out
-                </label>
-                @if (!al.EmailAvailable) { <p class="muted small">Email isn't set up on this server.</p> }
+                @* Only offered when the server can send email: otherwise there's nothing to choose. *@
+                @if (al.EmailAvailable)
+                {
+                    <label class="check">
+                        <input type="checkbox" checked="@al.Emails" @onchange="e => SaveAlerts(new AlertSettingsRequest(Emails: (bool)e.Value!))" />
+                        Also email me a short list each morning something comes out
+                    </label>
+                }
 
             }
             else { <Spinner /> }
@@ -1057,11 +1060,12 @@ else { <h1>Settings</h1> }
             <h2>Export & backups</h2>
             <p class="muted small">Download everything you've put into SeenIt (history, ratings, watchlist, lists, show status and settings) as a .zip of JSON and CSV files.</p>
             <button class="btn" @onclick="Export" disabled="@exporting"><Icon Name="download" Size="16" /> @(exporting ? "Preparing…" : "Download my data")</button>
-            @if (alerts is { } ex)
+            @* Backup emails only when the server can send email. *@
+            @if (alerts is { EmailAvailable: true } ex)
             {
                 <h3>Backup emails</h3>
-                <label class="check @(ex.EmailAvailable ? "" : "disabled")">
-                    <input type="checkbox" checked="@ex.MonthlyBackup" disabled="@(!ex.EmailAvailable)" @onchange="e => SaveBackup((bool)e.Value!)" />
+                <label class="check">
+                    <input type="checkbox" checked="@ex.MonthlyBackup" @onchange="e => SaveBackup((bool)e.Value!)" />
                     Email me a backup (to @Session.Me?.Email)
                 </label>
                 <div class="pref-rows">

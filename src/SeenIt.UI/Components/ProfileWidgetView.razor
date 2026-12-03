@@ -16,7 +16,12 @@
             break;
 
         case "tiles" when Ranged:
-            @if (Per is { } pt)
+            @if (Per is { Ratings: 0, Totals: { Minutes: 0, Movies: 0, Episodes: 0 } })
+            {
+                @* Early in a month (or year): a line, not four zeros. *@
+                <Nothing Text="Nothing watched yet in this period." />
+            }
+            else if (Per is { } pt)
             {
                 <div class="stat-tiles profile-tiles">
                     <div class="stat"><span class="stat-value"><Dur Minutes="pt.Totals.Minutes" /></span><span class="stat-label">watched</span></div>
