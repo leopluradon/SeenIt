@@ -1,0 +1,50 @@
+@* A row of wide cards (Recently watched, Friends' activity) where a run of one show's episodes, watched back to back
+   by the same person, can be folded into one card ("S01E01–E03 · 3 episodes") or shown one by one. The Group episodes
+   setting only decides how runs start out; each one opens and closes on its own. A play by someone else in between
+   splits a run, so those never fold together. *@
+<div class="card-scroller wide-scroller">
+    @foreach (var g in groups)
+    {
+        if (!g.Grouped)
+        {
+            <WideCard Group="g" Mine="Mine" Expanded="null" Run="@null" @key="g.Latest.Id" />
+        }
+        else if (!IsOpen(g))
+        {
+            @* Every parameter given: a card reused from the unfolded run mustn't keep its run line. *@
+            <WideCard Group="g" Mine="Mine" Expanded="false" Run="@null" RunCount="g.Count" OnToggle="() => Toggle(g)" @key="g.Latest.Id" />
+        }
+        else
+        {
+            for (var i = 0; i < g.Count; i++)
+            {
+                var play = g.Plays[i];
+                var first = i == 0;
+                <WideCard Group="@(new PlayGroup([play], g.Who))" Mine="Mine" Run="@(first ? "first" : i == g.Count - 1 ? "last" : "mid")"
+                          Expanded="@(first ? true : null)" RunCount="g.Count" OnToggle="() => Toggle(g)" @key="play.Id" />
+            }
+        }
+    }
+</div>
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<(HistoryEntry Play, UserCard? Who)> Plays { get; set; } = [];
+    /// <summary>The Home section ("recent", "friends"): its Group episodes setting says whether runs start folded.</summary>
+    [Parameter, EditorRequired] public string Section { get; set; } = "";
+    [Parameter] public bool Mine { get; set; }
+    /// <summary>How many cards to show when runs start folded (more plays are fetched then, to fill the row).</summary>
+    [Parameter] public int Take { get; set; } = 20;
+
+    private List<PlayGroup> groups = [];
+    // Runs whose state differs from the setting's default, by their newest play.
+    private readonly HashSet<Guid> flipped = [];
+    private bool FoldedByDefault => Fmt.Prefs.GroupsEpisodes(Section);
+    private bool IsOpen(PlayGroup g) => FoldedByDefault == flipped.Contains(g.Latest.Id);
+
+    protected override void OnParametersSet() =>
+        groups = PlayGroup.Make(Plays, group: true, take: FoldedByDefault ? Take : int.MaxValue);
+
+    private void Toggle(PlayGroup g)
+    {
+        if (!flipped.Remove(g.Latest.Id)) flipped.Add(g.Latest.Id);
+    }
+}

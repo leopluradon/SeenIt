@@ -48,12 +48,7 @@
         case "recent":
             @if (P.Recent.Count == 0) { <Nothing Text="Nothing watched yet." /> }
             @* The same wide cards as Recently watched on Home (and grouped the same way, if you group there). *@
-            <div class="card-scroller wide-scroller">
-                @foreach (var g in PlayGroup.Make(P.Recent.Select(h => (h, (UserCard?)null)), Fmt.Prefs.GroupsEpisodes("recent"), P.Recent.Count))
-                {
-                    <WideCard Group="g" Mine="P.IsMe" @key="g.Latest.Id" />
-                }
-            </div>
+            <PlayRow Plays="@P.Recent.Select(h => (h, (UserCard?)null)).ToList()" Section="recent" Mine="P.IsMe" Take="@P.Recent.Count" />
             break;
 
         case "fav-movies" or "fav-shows":

@@ -14,7 +14,7 @@
     var still = isEpisode && (seen || Session.Me is not { HideSpoilers: true }) ? Img.Still(h.StillPath) : null;
     var wide = still ?? Img.Backdrop(h.BackdropPath, "w300") ?? Img.Poster(h.PosterPath, "w342");
 }
-<a class="wide-card" href="@href" data-ctx="@ctx" title="@h.Title">
+<a class="wide-card @(Run is { } r ? $"in-run run-{r}" : "")" href="@href" data-ctx="@ctx" title="@h.Title">
     <div class="wide-img @(still is null && h.BackdropPath is null ? "wide-img-poster" : "")">
         @if (wide is not null)
         {
@@ -43,11 +43,28 @@
             </div>
         </div>
     </div>
+    @if (Expanded is { } open)
+    {
+        @* A run of episodes: show them one by one, or fold them back into one card. *@
+        <button type="button" class="wide-toggle @(open ? "open" : "")" @onclick="OnToggle" @onclick:preventDefault @onclick:stopPropagation
+                aria-expanded="@open" title="@(open ? $"Group these {RunCount} episodes" : $"Show the {Group.Count} episodes")"
+                aria-label="@(open ? $"Group these {RunCount} episodes" : $"Show the {Group.Count} episodes")">
+            <Icon Name="@(open ? "chevron-left" : "chevron-right")" Size="14" /><span>@(open ? RunCount : Group.Count)</span>
+        </button>
+    }
     <button type="button" class="wide-more" aria-label="@($"More for {h.Title}")" title="More"
             onclick="event.preventDefault(); event.stopPropagation(); seenit.openMenuFor(this)"><Icon Name="more" Size="16" /></button>
 </a>
 @code {
     [Parameter, EditorRequired] public PlayGroup Group { get; set; } = default!;
+    /// <summary>Part of a run of episodes that can be folded into one card: null when it can't (or isn't the run's
+    /// first card), false on the folded card, true on the first card of the unfolded run.</summary>
+    [Parameter] public bool? Expanded { get; set; }
+    [Parameter] public EventCallback OnToggle { get; set; }
+    /// <summary>On an unfolded run's cards: "first", "mid" or "last" (a line under them shows they belong together).</summary>
+    [Parameter] public string? Run { get; set; }
+    /// <summary>How many episodes the unfolded run has (for the first card's button).</summary>
+    [Parameter] public int RunCount { get; set; }
     /// <summary>Your own plays: the menu offers the play's own actions (undo, change the date).</summary>
     [Parameter] public bool Mine { get; set; }
 }

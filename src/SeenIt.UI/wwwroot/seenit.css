@@ -2229,3 +2229,12 @@ img.avatar.avatar-img.more-avatar { width: 48px; height: 48px; }
 /* Stats' first four charts: four across on a wide screen, two on a laptop, one on a phone (no gaps). */
 .stat-panels.stat-four { grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); }
 @media (min-width: 701px) and (max-width: 1199px) { .stat-panels.stat-four { grid-template-columns: 1fr 1fr; } }
+/* Folding a run of episodes: the button sits by ⋯; an unfolded run has one line under all its cards. */
+.wide-toggle { position: absolute; right: 36px; bottom: 8px; display: inline-flex; align-items: center; gap: 2px; height: 24px; padding: 0 8px 0 5px;
+    border: 0; border-radius: 999px; background: rgba(0, 0, 0, .7); color: #fff; font-size: .72rem; font-weight: 700; cursor: pointer; }
+.wide-toggle:hover { background: var(--accent); color: var(--on-accent); }
+.wide-toggle.open { background: var(--accent); color: var(--on-accent); }
+.wide-card:has(.wide-toggle) .wide-text { right: 82px; }
+.wide-card.in-run::after { content: ""; position: absolute; left: 0; right: -14px; bottom: -7px; height: 3px; background: var(--accent); }
+.wide-card.in-run.run-first::after { border-radius: 3px 0 0 3px; }
+.wide-card.in-run.run-last::after { right: 0; border-radius: 0 3px 3px 0; }

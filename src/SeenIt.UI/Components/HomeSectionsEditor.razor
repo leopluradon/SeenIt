@@ -26,7 +26,7 @@
         {
             <label class="check small tab-sub" @key="@(key + "-group")">
                 <input type="checkbox" checked="@Fmt.Prefs.GroupsEpisodes(key)" disabled="@busy" @onchange="e => SetGrouping(key, (bool)e.Value!)" />
-                <span>Group episodes watched in a row into one card<span class="muted"> ("S01E01–E06 · 6 episodes")</span></span>
+                <span>Start with episodes watched in a row grouped into one card<span class="muted"> (each group still opens and closes)</span></span>
             </label>
         }
     }

@@ -199,12 +199,7 @@
                             </div>
                             <Frozen Key="f">
                             @foreach (var w in f.WatchingNow) { <NowWatchingCard Item="w.Item" Who="@w.User.Name" WhoUser="@w.User.UserName" @key="w.User.UserName" /> }
-                            <div class="card-scroller wide-scroller">
-                                @foreach (var g in PlayGroup.Make(f.Activity.Select(a => (a.Entry, (UserCard?)a.User)), Fmt.Prefs.GroupsEpisodes("friends"), Fmt.Prefs.Count("friends")))
-                                {
-                                    <WideCard Group="g" @key="g.Latest.Id" />
-                                }
-                            </div>
+                            <PlayRow Plays="@f.Activity.Select(a => (a.Entry, (UserCard?)a.User)).ToList()" Section="friends" Take="@Fmt.Prefs.Count("friends")" />
                             </Frozen>
                         </section>
                     }
@@ -223,12 +218,7 @@
                             }
                             else
                             {
-                                <Frozen Key="dash.RecentHistory"><div class="card-scroller wide-scroller">
-                                    @foreach (var g in PlayGroup.Make(dash.RecentHistory.Select(h => (h, (UserCard?)null)), Fmt.Prefs.GroupsEpisodes("recent"), Fmt.Prefs.Count("recent")))
-                                    {
-                                        <WideCard Group="g" Mine="true" @key="g.Latest.Id" />
-                                    }
-                                </div></Frozen>
+                                <Frozen Key="dash.RecentHistory"><PlayRow Plays="@dash.RecentHistory.Select(h => (h, (UserCard?)null)).ToList()" Section="recent" Mine="true" Take="@Fmt.Prefs.Count("recent")" /></Frozen>
                             }
                         </section>
                     }
