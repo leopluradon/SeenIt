@@ -11,9 +11,9 @@ public sealed record PlayGroup(IReadOnlyList<HistoryEntry> Plays, UserCard? Who 
     public int Count => Plays.Count;
     public bool Grouped => Plays.Count > 1;
 
-    /// <summary>Premiere/finale: a group shows the one in it (a finale over a premiere if it has both).</summary>
-    public EpisodeMark Mark => Plays.Select(p => p.Mark).Where(m => m != EpisodeMark.None)
-        .OrderByDescending(m => m is EpisodeMark.SeriesFinale or EpisodeMark.SeasonFinale).FirstOrDefault();
+    /// <summary>Premiere/finale of the newest episode, like the card's image and time: a run that passed a finale
+    /// and went on into the next season isn't "Season finale".</summary>
+    public EpisodeMark Mark => Latest.Mark;
 
     /// <summary>"S01E06", or for a group "S01E01–E06" (or "S01E09–S02E02" across seasons), oldest to newest.</summary>
     public string Episodes()
