@@ -118,6 +118,7 @@ public class ApiClient(HttpClient http, TokenManager tokens, IOfflineStore offli
     public Task<PersonDetail> PersonAsync(int id, bool quick = false) => GetAsync<PersonDetail>($"api/catalog/person/{id}" + (quick ? "?quick=true" : ""));
     public Task<PersonSeen> PersonSeenAsync(int id) => GetAsync<PersonSeen>($"api/catalog/person/{id}/seen");
     public Task<EpisodeDetail> EpisodeAsync(int id, int season, int episode) => GetAsync<EpisodeDetail>($"api/catalog/show/{id}/season/{season}/episode/{episode}");
+    public Task<List<CastMember>> MoreGuestsAsync(int id, int season, int episode) => GetAsync<List<CastMember>>($"api/catalog/show/{id}/season/{season}/episode/{episode}/more-guests");
 
     // ---------- Tracking ----------
 

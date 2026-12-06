@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using SeenIt.Contracts;
 using SeenIt.Server.Data;
 using SeenIt.Server.Tmdb;
@@ -12,7 +13,7 @@ namespace SeenIt.Server.Services;
 /// dates a show by its TV airing even when it streams first). A show is matched once by its TVDB or IMDb id,
 /// then its episodes' dates and times are copied onto the cached episodes.
 /// </summary>
-public class TvmazeService(AppDbContext db, TmdbClient tmdb, IHttpClientFactory http, ILogger<TvmazeService> log)
+public class TvmazeService(AppDbContext db, TmdbClient tmdb, IHttpClientFactory http, IMemoryCache cache, ILogger<TvmazeService> log)
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     private sealed record TvmazeShow(int Id, TvmazeChannel? Network, TvmazeChannel? WebChannel, [property: System.Text.Json.Serialization.JsonPropertyName("_embedded")] TvmazeEmbedded? Embedded = null);
@@ -20,21 +21,50 @@ public class TvmazeService(AppDbContext db, TmdbClient tmdb, IHttpClientFactory 
     private sealed record TvmazeChannel(string? Name);
     public sealed record TvmazeEpisode(int? Season, int? Number, string? Airdate, string? Airtime, string? Airstamp, string? Type);
 
+    // Guest cast of one episode (TMDB's is often short or empty).
+    public sealed record TvmazeGuest(TvmazePerson Person, TvmazeCharacter? Character);
+    public sealed record TvmazePerson(int Id, string Name, TvmazeImage? Image);
+    public sealed record TvmazeCharacter(string? Name);
+    public sealed record TvmazeImage(string? Medium, string? Original);
+    private sealed record TvmazeEpisodeRef(int Id);
+
+    /// <summary>Matches the show to TVmaze once (by its TVDB or IMDb id). False when TVmaze doesn't know it.</summary>
+    private async Task<bool> EnsureIdAsync(HttpClient client, ShowMeta show, CancellationToken ct)
+    {
+        if (show.TvmazeId is not null) return true;
+        var ids = await tmdb.GetExternalIdsAsync("tv", show.TmdbId, ct);
+        TvmazeShow? found = null;
+        if (ids?.TvdbId is { } tvdb) found = await GetAsync<TvmazeShow>(client, $"lookup/shows?thetvdb={tvdb}", ct);
+        if (found is null && ids?.ImdbId is { Length: > 0 } imdb) found = await GetAsync<TvmazeShow>(client, $"lookup/shows?imdb={imdb}", ct);
+        if (found is null) return false;
+        show.TvmazeId = found.Id;
+        show.AirNetwork = Trim(found.Network?.Name ?? found.WebChannel?.Name);
+        return true;
+    }
+
+    /// <summary>TVmaze's guest cast for one episode, cached for half a day. Empty when TVmaze doesn't have it.</summary>
+    public async Task<List<TvmazeGuest>> GuestCastAsync(ShowMeta show, int season, int number, CancellationToken ct)
+    {
+        var key = $"tvmaze-guests:{show.TmdbId}:{season}:{number}";
+        if (cache.TryGetValue(key, out List<TvmazeGuest>? hit) && hit is not null) return hit;
+        var client = http.CreateClient("tvmaze");
+        List<TvmazeGuest> guests = [];
+        if (await EnsureIdAsync(client, show, ct))
+        {
+            await db.SaveChangesAsync(ct);
+            if (await GetAsync<TvmazeEpisodeRef>(client, $"shows/{show.TvmazeId}/episodebynumber?season={season}&number={number}", ct) is { } ep)
+                guests = await GetAsync<List<TvmazeGuest>>(client, $"episodes/{ep.Id}/guestcast", ct) ?? [];
+        }
+        cache.Set(key, guests, TimeSpan.FromHours(12));
+        return guests;
+    }
+
     /// <summary>Refreshes one show. Returns how many episodes got a time.</summary>
     public async Task<int> RefreshAsync(ShowMeta show, CancellationToken ct)
     {
         var client = http.CreateClient("tvmaze");
         show.TvmazeCheckedAt = DateTimeOffset.UtcNow;
-        if (show.TvmazeId is null)
-        {
-            var ids = await tmdb.GetExternalIdsAsync("tv", show.TmdbId, ct);
-            TvmazeShow? found = null;
-            if (ids?.TvdbId is { } tvdb) found = await GetAsync<TvmazeShow>(client, $"lookup/shows?thetvdb={tvdb}", ct);
-            if (found is null && ids?.ImdbId is { Length: > 0 } imdb) found = await GetAsync<TvmazeShow>(client, $"lookup/shows?imdb={imdb}", ct);
-            if (found is null) { await db.SaveChangesAsync(ct); return 0; }   // TVmaze doesn't know it; try again next time round
-            show.TvmazeId = found.Id;
-            show.AirNetwork = Trim(found.Network?.Name ?? found.WebChannel?.Name);
-        }
+        if (!await EnsureIdAsync(client, show, ct)) { await db.SaveChangesAsync(ct); return 0; }   // TVmaze doesn't know it; try again next time round
 
         // The show with its episodes in one call: whether it's on a TV network or only a streaming service decides
         // whether its dates can beat TMDB's (see Apply).

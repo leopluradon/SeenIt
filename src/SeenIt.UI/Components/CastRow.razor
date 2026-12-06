@@ -8,7 +8,8 @@
         <div class="cast-scroller">
             @foreach (var c in Cast)
             {
-                <a class="cast" href="@($"person/{c.Id}")" @key="c.Id">
+                @* A negative id is someone only TVmaze knows (no TMDB page to open): the same card, without a link. *@
+                <a class="cast" href="@(c.Id > 0 ? $"person/{c.Id}" : null)" @key="c.Id">
                     @if (Img.Profile(c.ProfilePath) is { } src) { <img src="@src" alt="" loading="lazy" /> }
                     else { <div class="cast-fallback" title="No photo"><Icon Name="user" Size="34" /></div> }
                     <div class="cast-name">@c.Name</div>

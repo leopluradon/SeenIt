@@ -41,7 +41,8 @@ public static class Img
     private const string Base = "https://image.tmdb.org/t/p/";
     public static string? Poster(string? path, string size = "w342") => path is null ? null : Base + size + path;
     public static string? Backdrop(string? path, string size = "w1280") => path is null ? null : Base + size + path;
-    public static string? Profile(string? path) => path is null ? null : Base + "w185" + path;
+    /// <summary>A TMDB profile picture; a full address (a TVmaze photo, for someone TMDB doesn't know) is used as it is.</summary>
+    public static string? Profile(string? path) => path is null ? null : path.StartsWith("http", StringComparison.Ordinal) ? path : Base + "w185" + path;
     public static string? Still(string? path) => path is null ? null : Base + "w300" + path;
 
     /// <summary>Poster sizes for srcset: the browser takes the smallest that's sharp on this screen.</summary>

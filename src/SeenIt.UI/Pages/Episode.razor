@@ -144,14 +144,15 @@ else if (e is not null)
 
     <ReviewsSection Type="MediaType.Episode" TmdbId="Id" Season="Season" Episode="Number" What="@Fmt.Ep(Season, Number)" Plays="e.Plays" />
     <CastRow Cast="@(e.Cast ?? [])" Title="Cast" BlurEpisodeCounts="@Fmt.BlurCounts(Partway(e), Finished(e))" />
-    @if (Fmt.Prefs.HideGuestStars && !Seen && !showGuests && e.GuestStars.Count > 0)
+    var guests = Guests(e);
+    @if (Fmt.Prefs.HideGuestStars && !Seen && !showGuests && guests.Count > 0)
     {
         <section class="row-section">
-            <div class="section-head"><h2>Guest stars <span class="muted small">@e.GuestStars.Count</span></h2></div>
+            <div class="section-head"><h2>Guest stars <span class="muted small">@guests.Count</span></h2></div>
             <button class="btn btn-sm hidden-guests" @onclick="() => showGuests = true"><Icon Name="eye" Size="14" /> Hidden to avoid spoilers. Show guest stars</button>
         </section>
     }
-    else { <CastRow Cast="e.GuestStars" Title="Guest stars" BlurEpisodeCounts="@Fmt.BlurCounts(Partway(e), Finished(e))" /> }
+    else { <CastRow Cast="guests" Title="Guest stars" BlurEpisodeCounts="@Fmt.BlurCounts(Partway(e), Finished(e))" /> }
 
     <RatePrompt @bind-Open="ratePrompt" Title="@Fmt.Ep(e.SeasonNumber, e.EpisodeNumber)" OnRate="Rate" RecommendType="MediaType.Show" RecommendId="Id" RecommendTitle="@e.ShowName" />
     <WatchDialog @bind-Open="watchOpen" What="@Fmt.Ep(e.SeasonNumber, e.EpisodeNumber)" ReleaseDate="e.AirDate" OnPick="Watch" AskWhen="askWhen"
@@ -226,6 +227,25 @@ else if (e is not null)
         try { e = await Api.EpisodeAsync(Id, Season, Number); await LoadCatchUp(); }
         catch (ApiException ex) when (ex.Status == System.Net.HttpStatusCode.NotFound) { error = $"This show has no episode {Fmt.Ep(Season, Number)}."; notFound = true; }
         catch (Exception ex) { error = ex.Message; }
+        if (e is not null) { StateHasChanged(); await LoadMoreGuests(); }
+    }
+
+    // Guest stars TMDB is missing, from TVmaze: added once the page is up (they can take a moment the first time).
+    private List<CastMember>? moreGuests;
+    private (int, int, int)? moreGuestsFor;
+    private List<CastMember> Guests(EpisodeDetail d) =>
+        moreGuests is { Count: > 0 } more && moreGuestsFor == (d.ShowTmdbId, d.SeasonNumber, d.EpisodeNumber) ? [.. d.GuestStars, .. more] : [.. d.GuestStars];
+
+    private async Task LoadMoreGuests()
+    {
+        var key = (Id, Season, Number);
+        if (moreGuestsFor == key) return;
+        try
+        {
+            var more = await Api.MoreGuestsAsync(Id, Season, Number);
+            if ((Id, Season, Number) == key) { moreGuests = more; moreGuestsFor = key; }
+        }
+        catch { }   // the page is fine without them
     }
 
     private async Task Act(Func<Task> action, string? done = null)

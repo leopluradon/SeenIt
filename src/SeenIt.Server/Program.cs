@@ -170,6 +170,7 @@ builder.Services.AddHttpClient("tvmaze", c =>
     c.DefaultRequestHeaders.UserAgent.ParseAdd("SeenIt (self-hosted tracker)");
 });
 builder.Services.AddScoped<TvmazeService>();
+builder.Services.AddScoped<EpisodeGuestService>();
 builder.Services.AddHostedService<TvmazeWorker>();
 builder.Services.AddHostedService<MonthlyBackupWorker>();
 builder.Services.AddHostedService<ReleaseAlertWorker>();
