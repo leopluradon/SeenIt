@@ -4,6 +4,7 @@
 @inject Toasts Toasts
 @inject NavigationManager Nav
 <PageTitle>@(m?.Title ?? "Movie") · SeenIt</PageTitle>
+<TitleEgg Type="MediaType.Movie" TmdbId="Id" />
 
 <ErrorBox Message="@error" OnRetry="Load" NotFound="notFound" />
 @if (m is null && error is null) { <Spinner Shape="title" /> }

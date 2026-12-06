@@ -16,7 +16,9 @@ else if (p is not null)
     <div class="profile-page" style="@UiPrefs.AccentStyle(p.Accent)">
     <div class="profile-head @(p.Banner is not null ? "has-banner" : "")">
         @if (p.Banner is { } banner) { <div class="profile-banner" style="background-image: url('@Img.Backdrop(banner, "w1280")')" aria-hidden="true"></div> }
-        <Avatar Name="@p.User.Name" Url="@p.User.Avatar" Class="avatar-lg" />
+        @{ var anniversary = Anniversary.YearsToday(p.JoinedAt); }
+        @if (anniversary is not null) { <span class="party-hat" title="SeenIt anniversary"><Avatar Name="@p.User.Name" Url="@p.User.Avatar" Class="avatar-lg" /></span><Confetti /> }
+        else { <Avatar Name="@p.User.Name" Url="@p.User.Avatar" Class="avatar-lg" /> }
         <div class="profile-info">
             <h1>@p.User.Name</h1>
             @if (p.Badges is { Count: > 0 } pinned)
@@ -26,6 +28,7 @@ else if (p is not null)
             <div class="muted small">
                 @@@p.User.UserName · joined @p.JoinedAt.ToLocalTime().ToString("MMMM yyyy")
                 @if (p.User.FollowsYou) { <span> · follows you</span> }
+                @if (anniversary is { } years) { <span class="anniversary-line"> · 🎂 @years year@(years == 1 ? "" : "s") on SeenIt today</span> }
             </div>
             <div class="small profile-counts">
                 @{ var lists = p.IsMe || p.Visibility != ProfileVisibility.Private || (p.User.Following && p.User.FollowsYou); }

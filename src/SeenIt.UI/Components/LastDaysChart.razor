@@ -1,0 +1,46 @@
+@* Home's "Last 30 days": a bar per day of time watched, episodes and movies stacked, today on the right. Hover (or
+   tap) a bar for that day; the 1st of a month and today are labelled under the bars. *@
+@if (Days is { Count: > 0 } days)
+{
+    var max = Math.Max(60, days.Max(d => d.EpisodeMinutes + d.MovieMinutes));
+    var epMin = days.Sum(d => d.EpisodeMinutes); var movMin = days.Sum(d => d.MovieMinutes);
+    var eps = days.Sum(d => d.Episodes); var movies = days.Sum(d => d.Movies);
+    var today = DateOnly.FromDateTime(DateTime.Today);
+    <div class="days-head">
+        <span class="days-total"><b>@Fmt.Duration(epMin + movMin)</b> <span class="muted">watched</span></span>
+        <span class="days-key"><i class="ep"></i>@eps.ToString("N0") episode@(eps == 1 ? "" : "s")</span>
+        <span class="days-key"><i class="mov"></i>@movies.ToString("N0") movie@(movies == 1 ? "" : "s")</span>
+    </div>
+    <div class="days-chart" role="img" aria-label="@($"Time watched each day for the last {days.Count} days: {Fmt.Duration(epMin + movMin)} in all")">
+        <div class="days-grid" style="--max:@max">
+            @foreach (var d in days)
+            {
+                var total = d.EpisodeMinutes + d.MovieMinutes;
+                <div class="days-col @(d.Date == today ? "today" : "") @(d.Date.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday ? "weekend" : "")" title="@Tip(d)" tabindex="0">
+                    <div class="days-bar">
+                        @if (d.MovieMinutes > 0) { <span class="mov" style="height:@Pct(d.MovieMinutes, max)"></span> }
+                        @if (d.EpisodeMinutes > 0) { <span class="ep" style="height:@Pct(d.EpisodeMinutes, max)"></span> }
+                    </div>
+                    <span class="days-label">@Label(d.Date, today)</span>
+                </div>
+            }
+        </div>
+    </div>
+}
+else if (Days is { Count: 0 }) { <p class="muted small">Nothing watched in the last 30 days.</p> }
+@code {
+    [Parameter] public IReadOnlyList<DayWatched>? Days { get; set; }
+
+    private static string Pct(int minutes, int max) => $"{Math.Max(2, minutes * 100.0 / max).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)}%";
+
+    private static string Label(DateOnly d, DateOnly today) => d == today ? "Today" : d.Day == 1 ? d.ToString("MMM d") : d.Day % 5 == 0 ? d.Day.ToString() : "";
+
+    private static string Tip(DayWatched d)
+    {
+        var parts = new List<string>();
+        if (d.Episodes > 0) parts.Add($"{d.Episodes} episode{(d.Episodes == 1 ? "" : "s")}{(d.Shows > 1 ? $" of {d.Shows} shows" : "")}");
+        if (d.Movies > 0) parts.Add($"{d.Movies} movie{(d.Movies == 1 ? "" : "s")}");
+        var what = parts.Count == 0 ? "nothing" : $"{Fmt.Duration(d.EpisodeMinutes + d.MovieMinutes)} · {string.Join(", ", parts)}";
+        return $"{d.Date.ToDateTime(TimeOnly.MinValue):dddd, MMM d} · {what}";
+    }
+}

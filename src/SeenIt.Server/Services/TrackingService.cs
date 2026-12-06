@@ -1100,6 +1100,24 @@ public class TrackingService(AppDbContext db, CatalogService catalog)
         await db.ShowStates.Where(x => x.UserId == userId && x.ShowTmdbId == showId).Select(x => (ShowTrackStatus?)x.Status).FirstOrDefaultAsync(ct)
         ?? ShowTrackStatus.Watching;
 
+    /// <summary>Each of the last <paramref name="days"/> days (today last), in the viewer's time zone: minutes and
+    /// plays, episodes and movies apart. Days with nothing are there too, as zeros.</summary>
+    public async Task<List<DayWatched>> GetLastDaysAsync(Guid userId, string? tz, int days, CancellationToken ct)
+    {
+        days = Math.Clamp(days, 7, 90);
+        var zone = ReviewService.Zone(tz ?? await db.Users.Where(u => u.Id == userId).Select(u => u.TimeZone).FirstOrDefaultAsync(ct));
+        var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, zone).DateTime);
+        var from = today.AddDays(-(days - 1));
+        var since = DateTimeOffset.UtcNow.AddDays(-(days + 1));
+        var rows = await db.WatchEvents.AsNoTracking().Where(w => w.UserId == userId && w.WatchedAt >= since && w.WatchedAt > WatchDates.Unknown).ToListAsync(ct);
+        var plays = await ToHistoryAsync(rows, ct);
+        var byDay = plays.GroupBy(p => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(p.WatchedAt, zone).DateTime)).ToDictionary(g => g.Key);
+        return [.. Enumerable.Range(0, days).Select(i => from.AddDays(i)).Select(d => byDay.TryGetValue(d, out var g)
+            ? new DayWatched(d, g.Where(p => p.Type == MediaType.Episode).Sum(p => p.Runtime ?? 0), g.Where(p => p.Type == MediaType.Movie).Sum(p => p.Runtime ?? 0),
+                g.Count(p => p.Type == MediaType.Episode), g.Count(p => p.Type == MediaType.Movie), g.Where(p => p.Type == MediaType.Episode).Select(p => p.TmdbId).Distinct().Count())
+            : new DayWatched(d, 0, 0, 0, 0, 0))];
+    }
+
     public async Task<DashboardDto> GetDashboardAsync(Guid userId, CancellationToken ct)
     {
         var progress = await GetProgressAsync(userId, ct);

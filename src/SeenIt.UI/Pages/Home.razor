@@ -5,6 +5,7 @@
 @inject SessionState Session
 @inject Toasts Toasts
 <PageTitle>SeenIt</PageTitle>
+@if (celebrate) { <Confetti /> }
 
 <AuthorizeView>
     <Authorized>
@@ -235,6 +236,24 @@
                 case "trending-shows":
                     <Frozen Key="@Fmt.RowKey(trendingShows)"><PosterRow Title="Trending shows" Items="trendingShows" MoreHref="discover?type=Show" OnHide='EventCallback.Factory.Create(this, () => Hide("trending-shows"))' OnDismiss="Dismiss" /></Frozen>
                     break;
+                case "w-30days" when Session.Me is not null:
+                    <section class="row-section home-days" @key="key">
+                        <div class="section-head">
+                            <h2>Last 30 days</h2>
+                            <div class="section-tools"><a href="stats" class="section-more">Stats <Icon Name="chevron-right" Size="16" /></a><HideButton OnHide='() => Hide("w-30days")' /></div>
+                        </div>
+                        @if (lastDays is null) { <div class="skeleton home-skel-days"></div> } else { <LastDaysChart Days="lastDays" /> }
+                    </section>
+                    break;
+                case "w-year" when Session.Me is not null:
+                    <section class="row-section home-year" @key="key">
+                        <div class="section-head">
+                            <h2>@DateTime.Today.Year so far</h2>
+                            <div class="section-tools"><a href="@($"review/{DateTime.Today.Year}")" class="section-more">Year in review <Icon Name="chevron-right" Size="16" /></a><HideButton OnHide='() => Hide("w-year")' /></div>
+                        </div>
+                        @if (yearPeriods is null) { <div class="skeleton home-skel-year"></div> } else { <YearRibbon Periods="yearPeriods" /> }
+                    </section>
+                    break;
                 case "w-month" or "w-heatmap" or "w-genres" or "w-records" when Session.Me is not null:
                     @* The same widgets as on profiles. *@
                     <section class="pw home-pw" @key="key">
@@ -408,6 +427,7 @@
             loads.AddRange(LoadExtras().Select(Drawn));
         }
         await Task.WhenAll(loads);
+        await CelebrateAnniversary();   // after the loads: your account is known by then
         if (signedIn)
         {
             try { await Js.InvokeVoidAsync("localStorage.setItem", FilledKey, string.Join(',', Filled())); }
@@ -504,8 +524,19 @@
         ProfileVisibility.Public, true, 0, 0, null, null, [], [], []);
     private ProfileDto? me;
 
+    // "Last 30 days" and the year so far: their own small reads.
+    private List<DayWatched>? lastDays;
+    private List<ReviewYear>? yearPeriods;
+    private async Task LoadCharts()
+    {
+        if (Session.Me is null) return;
+        try { if (!hidden.Contains("w-30days") && lastDays is null) lastDays = await Api.LastDaysAsync(30); } catch { lastDays = []; }
+        try { if (!hidden.Contains("w-year") && yearPeriods is null) yearPeriods = await Api.ReviewPeriodsAsync(); } catch { yearPeriods = []; }
+    }
+
     private async Task LoadWidgets()
     {
+        await LoadCharts();
         var keys = HomeWidgets.Keys.Where(k => !hidden.Contains(k)).ToList();
         if (keys.Count == 0 || Session.Me is not { } user) return;
         try
@@ -600,6 +631,22 @@
     }
 
     private Task Hide(string key) => Toggle(key, false);
+
+    // Your SeenIt anniversary: confetti and a note, once that day.
+    private bool celebrate;
+    private async Task CelebrateAnniversary()
+    {
+        if (!signedIn || Session.Me is not { } meNow || Anniversary.YearsToday(meNow.CreatedAt) is not { } years) return;
+        var today = DateTime.Today.ToString("yyyy-MM-dd");
+        try
+        {
+            if (await Js.InvokeAsync<string?>("localStorage.getItem", "seenit.anniversary") == today) return;
+            await Js.InvokeVoidAsync("localStorage.setItem", "seenit.anniversary", today);
+        }
+        catch (JSException) { return; }
+        celebrate = true;
+        Toasts.Show($"Happy SeenIt anniversary! {years} year{(years == 1 ? "" : "s")} since you joined 🎉");
+    }
 
     /// <summary>After the editor changes things: load whatever has just been switched on.</summary>
     private async Task SectionsChanged()

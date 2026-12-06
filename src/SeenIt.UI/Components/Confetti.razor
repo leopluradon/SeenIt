@@ -1,0 +1,25 @@
+@* A burst of confetti over the page for a few seconds (an anniversary). Nothing with reduced motion on. *@
+@if (on)
+{
+    <div class="confetti" aria-hidden="true">
+        @foreach (var p in pieces)
+        {
+            <i style="left:@(p.Left)%;--d:@(p.Delay)ms;--t:@(p.Time)ms;--x:@(p.Drift)px;--r:@(p.Spin)deg;background:@p.Color"></i>
+        }
+    </div>
+}
+@code {
+    private bool on;
+    private readonly record struct Piece(int Left, int Delay, int Time, int Drift, int Spin, string Color);
+    private List<Piece> pieces = [];
+    private static readonly string[] Colors = ["#ff4d6d", "#ffd166", "#06d6a0", "#4d96ff", "#c77dff", "#ff9f1c"];
+
+    protected override async Task OnInitializedAsync()
+    {
+        var rnd = new Random();
+        pieces = [.. Enumerable.Range(0, 70).Select(_ => new Piece(rnd.Next(0, 100), rnd.Next(0, 600), rnd.Next(1800, 3200), rnd.Next(-80, 80), rnd.Next(180, 720), Colors[rnd.Next(Colors.Length)]))];
+        on = true;
+        await Task.Delay(4000);
+        on = false;
+    }
+}

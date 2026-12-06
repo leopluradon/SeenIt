@@ -1,0 +1,68 @@
+@* Little hidden animations on a few iconic titles' pages, once a day per title (and never with reduced motion on).
+   They sit over the page, can't be clicked, and are gone in a few seconds. *@
+@inject IJSRuntime Js
+@if (playing && Kind is { } kind)
+{
+    <div class="egg egg-@kind" aria-hidden="true">
+        @switch (kind)
+        {
+            case "matrix":
+                @for (var i = 0; i < 28; i++) { <span class="egg-rain" style="left:@(i * 3.6)%;--d:@(rnd.Next(0, 900))ms;--t:@(rnd.Next(1600, 2800))ms">@Glyphs()</span> }
+                break;
+            case "bttf":
+                <span class="egg-trail egg-trail-1"></span><span class="egg-trail egg-trail-2"></span><span class="egg-88">88 MPH</span>
+                break;
+            case "jaws":
+                <svg class="egg-fin" viewBox="0 0 60 40"><path d="M2 38 C18 30 26 12 40 2 C38 16 44 30 58 38 Z" fill="#3b4a5a" /></svg><span class="egg-water"></span>
+                break;
+            case "up":
+                @for (var i = 0; i < 22; i++) { <span class="egg-balloon" style="left:@(rnd.Next(5, 95))%;--d:@(rnd.Next(0, 1200))ms;--t:@(rnd.Next(2600, 3800))ms;--h:@(rnd.Next(0, 360))deg">🎈</span> }
+                break;
+            case "ghost":
+                @for (var i = 0; i < 4; i++) { <span class="egg-ghost" style="top:@(15 + i * 18)%;--d:@(i * 350)ms">👻</span> }
+                break;
+            case "breakingbad":
+                <span class="egg-tile egg-tile-1"><small>35</small>Br<em>Bromine</em></span><span class="egg-tile egg-tile-2"><small>56</small>Ba<em>Barium</em></span>
+                break;
+        }
+    </div>
+}
+@code {
+    [Parameter, EditorRequired] public MediaType Type { get; set; }
+    [Parameter, EditorRequired] public int TmdbId { get; set; }
+
+    private static readonly Dictionary<(MediaType, int), string> Eggs = new()
+    {
+        [(MediaType.Movie, 603)] = "matrix",          // The Matrix
+        [(MediaType.Movie, 105)] = "bttf",            // Back to the Future
+        [(MediaType.Movie, 578)] = "jaws",            // Jaws
+        [(MediaType.Movie, 14160)] = "up",            // Up
+        [(MediaType.Movie, 620)] = "ghost",           // Ghostbusters
+        [(MediaType.Show, 1396)] = "breakingbad",     // Breaking Bad
+    };
+    private string? Kind => Eggs.GetValueOrDefault((Type, TmdbId));
+    private bool playing;
+    private (MediaType, int)? played;
+    private readonly Random rnd = new();
+    // Digits, letters and a few symbols: every device has them (Japanese glyphs show as boxes without the font).
+    private const string RainChars = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ:=*+<>";
+    private string Glyphs() => new([.. Enumerable.Range(0, 14).Select(_ => RainChars[rnd.Next(RainChars.Length)])]);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Kind is null || played == (Type, TmdbId)) return;
+        played = (Type, TmdbId);
+        var key = $"seenit.egg.{Type}.{TmdbId}";
+        var today = DateTime.Today.ToString("yyyy-MM-dd");
+        try
+        {
+            if (await Js.InvokeAsync<string?>("localStorage.getItem", key) == today) return;
+            await Js.InvokeVoidAsync("localStorage.setItem", key, today);
+        }
+        catch (JSException) { return; }
+        playing = true;
+        StateHasChanged();
+        await Task.Delay(4200);
+        playing = false;
+    }
+}

@@ -358,6 +358,7 @@ public class ApiClient(HttpClient http, TokenManager tokens, IOfflineStore offli
     public Task<CompareDto> CompareAsync(string a, string b) =>
         GetAsync<CompareDto>($"api/social/compare/{Uri.EscapeDataString(a)}/{Uri.EscapeDataString(b)}");
     public Task<MoreStatsDto> MoreStatsAsync(MediaType? kind = null, string? user = null) => GetAsync<MoreStatsDto>(Of(user, "stats/more") + $"?tz={Tz}" + TypeParam(kind));
+    public Task<List<DayWatched>> LastDaysAsync(int days = 30) => GetAsync<List<DayWatched>>($"api/stats/days?days={days}&tz={Tz}");
     public Task<StatsDto> StatsAsync(MediaType? kind = null, string? user = null) => GetAsync<StatsDto>(Of(user, "stats") + $"?tz={Tz}" + TypeParam(kind));
     private static string TypeParam(MediaType? kind) => MediaFilter.Key(kind) is { } k ? $"&type={k}" : "";
     public Task<List<ReviewYear>> ReviewPeriodsAsync(string? user = null) => GetAsync<List<ReviewYear>>(Of(user, "review/periods") + $"?tz={Tz}");

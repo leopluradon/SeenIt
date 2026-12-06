@@ -3,6 +3,7 @@
 @inject SessionState Session
 @inject Toasts Toasts
 <PageTitle>@(s?.Name ?? "Show") · SeenIt</PageTitle>
+<TitleEgg Type="MediaType.Show" TmdbId="Id" />
 
 <ErrorBox Message="@error" OnRetry="Load" NotFound="notFound" />
 @if (s is null && error is null) { <Spinner Shape="title" /> }

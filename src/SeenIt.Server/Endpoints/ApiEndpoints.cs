@@ -586,6 +586,9 @@ public static class ApiEndpoints
         // These read the whole history; they're kept until the user's plays or ratings change (UserDataCache).
         g.MapGet("/stats/more", (string? tz, string? type, ClaimsPrincipal p, MoreStatsService s, UserDataCache c, CancellationToken ct) =>
             c.GetAsync(p.UserId(), $"more:{tz}:{MediaFilter.Key(MediaFilter.Parse(type))}", () => s.GetAsync(p.UserId(), tz, ct, MediaFilter.Parse(type)), ct));
+        // Home's "Last 30 days" chart: minutes watched per day (kept until the user's plays change).
+        g.MapGet("/stats/days", (string? tz, int? days, ClaimsPrincipal p, TrackingService t, UserDataCache c, CancellationToken ct) =>
+            c.GetAsync(p.UserId(), $"days:{tz}:{days}:{DateTime.UtcNow:yyyyMMddHH}", () => t.GetLastDaysAsync(p.UserId(), tz, days ?? 30, ct), ct));
         g.MapGet("/stats", (string? tz, string? type, ClaimsPrincipal p, TrackingService t, UserDataCache c, CancellationToken ct) =>
             c.GetAsync(p.UserId(), $"stats:{tz}:{MediaFilter.Key(MediaFilter.Parse(type))}", () => t.GetStatsAsync(p.UserId(), tz, ct, MediaFilter.Parse(type)), ct));
 

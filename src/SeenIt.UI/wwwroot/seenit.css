@@ -2241,3 +2241,72 @@ img.avatar.avatar-img.more-avatar { width: 48px; height: 48px; }
 /* Up next: as wide as Recently watched's cards on desktop, and a little narrower on phones so the next card peeks in. */
 .card-scroller.upnext-scroller { grid-auto-columns: 280px; }
 @media (max-width: 700px) { .card-scroller.upnext-scroller { grid-auto-columns: 72%; } .home-skel-upnext { height: 222px; } }
+/* Home: Last 30 days (a bar per day, episodes and movies stacked) and the year so far (a cell per month). */
+.days-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; margin-bottom: 10px; font-size: .9rem; }
+.days-total b { font-size: 1.15rem; }
+.days-key { display: inline-flex; align-items: center; gap: 6px; color: var(--text-2); font-size: .82rem; }
+.days-key i, .days-bar span { display: block; }
+.days-key i { width: 10px; height: 10px; border-radius: 3px; }
+.days-key i.ep, .days-bar .ep { background: var(--accent); }
+.days-key i.mov, .days-bar .mov { background: rgb(var(--accent-3-rgb)); }
+.days-chart { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 12px 6px; }
+.days-grid { display: grid; grid-template-columns: repeat(30, minmax(0, 1fr)); gap: 3px; align-items: end; height: 150px; }
+.days-col { display: flex; flex-direction: column; justify-content: flex-end; height: 100%; min-width: 0; outline: none; }
+.days-bar { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
+.days-col.weekend .days-bar { background: var(--surface-3); }
+.days-col:hover .days-bar, .days-col:focus-visible .days-bar { box-shadow: 0 0 0 2px var(--text-2); }
+.days-col.today .days-bar { box-shadow: 0 0 0 1px var(--accent); }
+.days-label { height: 16px; margin-top: 4px; font-size: .62rem; color: var(--muted); text-align: center; white-space: nowrap; overflow: visible; }
+.days-col.today .days-label { color: var(--accent-hover); font-weight: 700; }
+.home-skel-days { height: 200px; border-radius: var(--radius); }
+.year-ribbon { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 6px; }
+.yr-month { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px; border-radius: var(--radius-sm); background: var(--surface); border: 1px solid var(--border); color: var(--text); min-width: 0; position: relative; }
+a.yr-month:hover { border-color: var(--accent); color: var(--text); }
+.yr-month.future { opacity: .45; }
+.yr-month.current { border-color: var(--accent); }
+.yr-name { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--text-2); }
+.yr-bar { width: 60%; height: 54px; border-radius: 3px; background: var(--surface-2); display: flex; align-items: flex-end; overflow: hidden; }
+.yr-bar span { width: 100%; background: var(--accent); border-radius: 3px 3px 0 0; }
+.yr-plays { font-size: .78rem; font-weight: 700; min-height: 1.1em; }
+.yr-tag { font-size: .6rem; font-weight: 700; color: var(--accent-hover); text-align: center; line-height: 1.1; }
+.yr-tag.ready { background: var(--accent); color: var(--on-accent); border-radius: 999px; padding: 1px 6px; }
+.home-skel-year { height: 128px; border-radius: var(--radius); }
+@media (max-width: 700px) {
+    .days-grid { height: 120px; gap: 2px; }
+    .year-ribbon { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
+/* Confetti (anniversaries) and the title easter eggs: over the page, unclickable, gone in seconds, off with reduced motion. */
+.confetti, .egg { position: fixed; inset: 0; pointer-events: none; z-index: 900; overflow: hidden; }
+.confetti i { position: absolute; top: -12px; width: 8px; height: 13px; border-radius: 2px; opacity: 0;
+    animation: confetti-fall var(--t) cubic-bezier(.2, .6, .4, 1) var(--d) forwards; }
+@keyframes confetti-fall { 0% { opacity: 1; transform: translate(0, 0) rotate(0); } 100% { opacity: 0; transform: translate(var(--x), 105vh) rotate(var(--r)); } }
+.egg-rain { position: absolute; top: -40%; writing-mode: vertical-rl; text-orientation: upright; letter-spacing: -2px; color: #2bff6a; font: 700 18px monospace; text-shadow: 0 0 8px #2bff6a; opacity: 0;
+    animation: egg-rain var(--t) linear var(--d) forwards; }
+@keyframes egg-rain { 0% { opacity: .9; transform: translateY(0); } 85% { opacity: .9; } 100% { opacity: 0; transform: translateY(150vh); } }
+.egg-trail { position: absolute; left: -40%; height: 6px; width: 40%; border-radius: 6px; background: linear-gradient(90deg, transparent, #ff7b00, #ffd000);
+    box-shadow: 0 0 18px #ff7b00; animation: egg-trail 1.4s ease-in .2s forwards; }
+.egg-trail-1 { bottom: 14%; } .egg-trail-2 { bottom: calc(14% + 34px); animation-delay: .3s; }
+@keyframes egg-trail { to { left: 120%; } }
+.egg-88 { position: absolute; left: 50%; bottom: 22%; transform: translateX(-50%); font: 900 2.4rem sans-serif; color: #ffd000; text-shadow: 0 0 14px #ff7b00;
+    opacity: 0; animation: egg-pop 2.2s ease-out .5s forwards; }
+@keyframes egg-pop { 0% { opacity: 0; transform: translateX(-50%) scale(.6); } 25% { opacity: 1; transform: translateX(-50%) scale(1.05); } 80% { opacity: 1; } 100% { opacity: 0; transform: translateX(-50%) scale(1); } }
+.egg-water { position: absolute; left: 0; right: 0; bottom: 0; height: 9%; background: linear-gradient(transparent, rgba(30, 90, 140, .55)); opacity: 0; animation: egg-fade 4s ease forwards; }
+.egg-fin { position: absolute; bottom: 5%; left: -10%; width: 70px; animation: egg-fin 3.6s ease-in-out forwards; }
+@keyframes egg-fin { 0% { left: -10%; transform: translateY(8px); } 50% { transform: translateY(0); } 100% { left: 110%; transform: translateY(8px); } }
+@keyframes egg-fade { 0%, 100% { opacity: 0; } 20%, 80% { opacity: 1; } }
+.egg-balloon { position: absolute; bottom: -12%; font-size: 2rem; filter: hue-rotate(var(--h)); animation: egg-rise var(--t) ease-in var(--d) forwards; }
+@keyframes egg-rise { 0% { transform: translateY(0) rotate(-6deg); } 50% { transform: translateY(-60vh) rotate(6deg); } 100% { transform: translateY(-125vh) rotate(-4deg); } }
+.egg-ghost { position: absolute; left: -10%; font-size: 2.6rem; opacity: .85; animation: egg-ghost 3.2s ease-in-out var(--d) forwards; }
+@keyframes egg-ghost { 0% { left: -10%; transform: translateY(0); } 25% { transform: translateY(-20px); } 50% { transform: translateY(10px); } 75% { transform: translateY(-14px); } 100% { left: 110%; transform: translateY(0); } }
+.egg-tile { position: absolute; top: 30%; width: 92px; height: 92px; display: grid; place-items: center; align-content: center; background: #1f6b3a; color: #fff;
+    border: 3px solid #b6f5c8; font: 800 2.4rem sans-serif; opacity: 0; animation: egg-tile 3.6s ease forwards; }
+.egg-tile small { position: absolute; top: 4px; left: 6px; font-size: .7rem; } .egg-tile em { font: 600 .62rem sans-serif; font-style: normal; }
+.egg-tile-1 { left: calc(50% - 100px); } .egg-tile-2 { left: calc(50% + 8px); animation-delay: .25s; }
+@keyframes egg-tile { 0% { opacity: 0; transform: translateY(30px) scale(.8); } 15% { opacity: 1; transform: none; } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(-20px); } }
+/* An anniversary: a party hat on the profile picture. */
+.party-hat { position: relative; display: inline-block; }
+.party-hat::before { content: ""; position: absolute; top: -26px; left: 50%; width: 0; height: 0; transform: translateX(-30%) rotate(14deg); z-index: 2;
+    border-left: 16px solid transparent; border-right: 16px solid transparent; border-bottom: 38px solid #ff4d6d; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .4)); }
+.party-hat::after { content: ""; position: absolute; top: -32px; left: calc(50% + 3px); width: 12px; height: 12px; border-radius: 50%; background: #ffd166; z-index: 3; transform: rotate(14deg); }
+.anniversary-line { font-weight: 700; color: var(--accent-hover); }
+@media (prefers-reduced-motion: reduce) { .confetti, .egg { display: none; } }

@@ -1,0 +1,33 @@
+@* Home's year at a glance: a cell per month with its plays as a bar. The current month fills in as it goes ("9 days
+   left"); finished months open their month in review, and the latest one is marked as ready. *@
+@{
+    var today = DateTime.Today;
+    var year = Periods?.FirstOrDefault(p => p.Year == today.Year);
+    var plays = Enumerable.Range(1, 12).Select(m => year?.Months.FirstOrDefault(x => x.Month == m)?.Plays ?? 0).ToArray();
+    var max = Math.Max(1, plays.Max());
+    var daysLeft = DateTime.DaysInMonth(today.Year, today.Month) - today.Day;
+}
+<div class="year-ribbon">
+    @for (var m = 1; m <= 12; m++)
+    {
+        var month = m;
+        var state = month < today.Month ? "past" : month == today.Month ? "current" : "future";
+        var label = new DateTime(today.Year, month, 1).ToString("MMM");
+        var fill = month > today.Month ? 0 : plays[month - 1] * 100.0 / max;
+        var body = (RenderFragment)(@<text>
+            <span class="yr-name">@label</span>
+            <span class="yr-bar"><span style="height:@(fill.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture))%"></span></span>
+            <span class="yr-plays">@(state == "future" ? "" : plays[month - 1].ToString("N0"))</span>
+            @if (state == "current") { <span class="yr-tag">@(daysLeft == 0 ? "last day" : $"{daysLeft} day{(daysLeft == 1 ? "" : "s")} left")</span> }
+            else if (month == today.Month - 1 && plays[month - 1] > 0) { <span class="yr-tag ready">Review</span> }
+        </text>);
+        @if (state != "future" && plays[month - 1] > 0)
+        {
+            <a class="yr-month @state" href="@($"review/{today.Year}/{month}")" title="@($"{label}: {plays[month - 1]:N0} plays · open its review")">@body</a>
+        }
+        else { <div class="yr-month @state" title="@(state == "future" ? label : $"{label}: no plays")">@body</div> }
+    }
+</div>
+@code {
+    [Parameter] public IReadOnlyList<ReviewYear>? Periods { get; set; }
+}

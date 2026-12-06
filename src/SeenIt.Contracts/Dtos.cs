@@ -334,10 +334,12 @@ public static class UiPrefs
         ("w-heatmap", "Stats: every day this year"),
         ("w-genres", "Stats: top genres this year"),
         ("w-records", "Stats: this year's records"),
+        ("w-30days", "Stats: last 30 days, day by day"),
+        ("w-year", "Stats: the year so far, month by month"),
     ];
 
     /// <summary>Home sections that start switched off (new accounts, and existing ones when they were added).</summary>
-    public static readonly string[] HiddenByDefault = ["w-month", "w-heatmap", "w-genres", "w-records", "now-cast"];
+    public static readonly string[] HiddenByDefault = ["w-month", "w-heatmap", "w-genres", "w-records", "now-cast", "w-30days", "w-year"];
 
     /// <summary>Pages with their own posters/rows choice, sort memory and saved views.</summary>
     public static readonly string[] LayoutPages = ["watchlist", "ratings", "list"];
@@ -1631,6 +1633,8 @@ public record CompletionStats(
 public record CompletionRow(string Label, int Started, int Finished, int Abandoned);
 
 public record HeatmapDay(DateOnly Date, int Minutes, int Plays);
+/// <summary>One day of Home's "Last 30 days" chart, in the viewer's time zone: time and plays, episodes and movies apart.</summary>
+public record DayWatched(DateOnly Date, int EpisodeMinutes, int MovieMinutes, int Episodes, int Movies, int Shows);
 
 public record RuntimeStats(int Movies, int? AverageMinutes, int ShortPercent, int EpicPercent, IReadOnlyList<CountBucket> AverageByYear);
 
