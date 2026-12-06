@@ -174,7 +174,8 @@ public record TmdbPerson(
     string? ProfilePath,
     string? KnownForDepartment,
     TmdbPersonCredits? CombinedCredits,
-    TmdbExternalIds? ExternalIds);
+    TmdbExternalIds? ExternalIds,
+    int? Gender = null);   // 1 female, 2 male, 0/3 unknown or other
 
 /// <summary>/credit/{id}: for a TV credit, the specific episodes (guest roles) and seasons it covers.</summary>
 public record TmdbCreditMedia(List<TmdbEpisodeRef>? Episodes, List<TmdbSeasonSummary>? Seasons);

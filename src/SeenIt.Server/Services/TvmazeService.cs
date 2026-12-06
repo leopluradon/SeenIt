@@ -23,7 +23,7 @@ public class TvmazeService(AppDbContext db, TmdbClient tmdb, IHttpClientFactory 
 
     // Guest cast of one episode (TMDB's is often short or empty).
     public sealed record TvmazeGuest(TvmazePerson Person, TvmazeCharacter? Character);
-    public sealed record TvmazePerson(int Id, string Name, TvmazeImage? Image);
+    public sealed record TvmazePerson(int Id, string Name, TvmazeImage? Image, string? Birthday = null, string? Gender = null);
     public sealed record TvmazeCharacter(string? Name);
     public sealed record TvmazeImage(string? Medium, string? Original);
     private sealed record TvmazeEpisodeRef(int Id);
@@ -40,6 +40,21 @@ public class TvmazeService(AppDbContext db, TmdbClient tmdb, IHttpClientFactory 
         show.TvmazeId = found.Id;
         show.AirNetwork = Trim(found.Network?.Name ?? found.WebChannel?.Name);
         return true;
+    }
+
+    private sealed record TvmazeCastCredit([property: System.Text.Json.Serialization.JsonPropertyName("_embedded")] TvmazeCreditShow? Embedded);
+    private sealed record TvmazeCreditShow(TvmazeShowName? Show);
+    private sealed record TvmazeShowName(string? Name);
+
+    /// <summary>The names of the shows a TVmaze person has acted in (to tell namesakes apart), cached for a week.</summary>
+    public async Task<List<string>> PersonShowsAsync(int personId, CancellationToken ct)
+    {
+        var key = $"tvmaze-person-shows:{personId}";
+        if (cache.TryGetValue(key, out List<string>? hit) && hit is not null) return hit;
+        var credits = await GetAsync<List<TvmazeCastCredit>>(http.CreateClient("tvmaze"), $"people/{personId}/castcredits?embed=show", ct);
+        var shows = (credits ?? []).Select(c => c.Embedded?.Show?.Name).OfType<string>().Distinct().ToList();
+        if (credits is not null) cache.Set(key, shows, TimeSpan.FromDays(7));
+        return shows;
     }
 
     /// <summary>TVmaze's guest cast for one episode, cached for half a day. Empty when TVmaze doesn't have it.</summary>

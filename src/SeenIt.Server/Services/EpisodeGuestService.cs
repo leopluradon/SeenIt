@@ -10,8 +10,11 @@ namespace SeenIt.Server.Services;
 
 /// <summary>
 /// Guest stars TMDB is missing for an episode, from TVmaze (TMDB's list is often short, sometimes empty). Each is
-/// matched to a TMDB person by name so it links to their page; someone TMDB doesn't know keeps TVmaze's photo and a
-/// negative id (their TVmaze id), which the page shows without a link. Anyone TMDB already lists is left out.
+/// linked to a TMDB person with exactly that name only when it's surely them: the same birthday, a credit on this
+/// show, another show both TVmaze and TMDB credit them in, or (failing those) the only actor by that name; a
+/// different birthday rules someone out. When several namesakes remain and nothing tells them apart, the guest keeps
+/// TVmaze's photo and a negative id (their TVmaze id), which the page shows without a link: no link beats a link to
+/// the wrong actor. Anyone TMDB already lists is left out.
 /// </summary>
 public class EpisodeGuestService(AppDbContext db, TmdbClient tmdb, TvmazeService tvmaze, IMemoryCache cache, ILogger<EpisodeGuestService> log)
 {
@@ -37,7 +40,7 @@ public class EpisodeGuestService(AppDbContext db, TmdbClient tmdb, TvmazeService
         var knownNames = known.Select(c => Key(c.Name)).ToHashSet();
 
         var extra = guests.Where(g => !knownNames.Contains(Key(g.Person.Name))).DistinctBy(g => g.Person.Id).Take(MaxGuests).ToList();
-        var matched = await Task.WhenAll(extra.Select(g => MatchAsync(g.Person.Name, ct)));
+        var matched = await Task.WhenAll(extra.Select(g => MatchAsync(g.Person, showId, ct)));
         var result = new List<CastMember>();
         for (var i = 0; i < extra.Count; i++)
         {
@@ -52,27 +55,62 @@ public class EpisodeGuestService(AppDbContext db, TmdbClient tmdb, TvmazeService
         return result;
     }
 
-    // One TMDB search per name, cached for a week: an actor with exactly this name (the most popular one if several).
-    private static readonly SemaphoreSlim Searches = new(4);
-    private async Task<TmdbSearchPerson?> MatchAsync(string name, CancellationToken ct)
+    // Who on TMDB this TVmaze person is, if that can be told; cached for a week per person and show.
+    private static readonly SemaphoreSlim Lookups = new(4);
+    private async Task<TmdbPerson?> MatchAsync(TvmazeService.TvmazePerson who, int showId, CancellationToken ct)
     {
-        var key = $"tmdb-person-by-name:{Key(name)}";
-        if (cache.TryGetValue(key, out TmdbSearchPerson? hit)) return hit;
-        await Searches.WaitAsync(ct);
+        var key = $"tvmaze-person-on-tmdb:{who.Id}:{showId}";
+        if (cache.TryGetValue(key, out TmdbPerson? hit)) return hit;
+        await Lookups.WaitAsync(ct);
         try
         {
-            var page = await tmdb.SearchPersonAsync(name, 1, ct);
-            var same = (page?.Results ?? []).Where(p => Key(p.Name) == Key(name)).ToList();
-            var person = same.FirstOrDefault(p => p.KnownForDepartment == "Acting") ?? same.FirstOrDefault();
-            cache.Set(key, person, TimeSpan.FromDays(7));
-            return person;
+            var page = await tmdb.SearchPersonAsync(who.Name, 1, ct);
+            var namesakes = (page?.Results ?? []).Where(p => Key(p.Name) == Key(who.Name)).Take(8).ToList();
+            var people = new List<TmdbPerson>();
+            foreach (var c in namesakes)
+                if (await tmdb.GetPersonAsync(c.Id, ct) is { } person && !Excluded(person, who)) people.Add(person);
+
+            var found = people.FirstOrDefault(p => Confirmed(p, who, showId));
+            if (found is null && people.Count > 1)
+            {
+                // Tell namesakes apart by their other work: a show TVmaze also credits this person in.
+                var theirShows = (await tvmaze.PersonShowsAsync(who.Id, ct)).Select(Key).ToHashSet();
+                found = people.FirstOrDefault(p => SharesTitle(p, theirShows));
+            }
+            found ??= OnlyActor(people, namesakes);
+            cache.Set(key, found, TimeSpan.FromDays(7));
+            return found;
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested) { return null; }
-        finally { Searches.Release(); }
+        finally { Lookups.Release(); }
     }
 
+    /// <summary>Not them: born on another day, or (when both say) another gender.</summary>
+    public static bool Excluded(TmdbPerson person, TvmazeService.TvmazePerson who) =>
+        (who.Birthday is { Length: > 0 } b && person.Birthday is { Length: > 0 } pb && b != pb)
+        || (Gender(who.Gender) is { } g && person.Gender is 1 or 2 && person.Gender != g);
+
+    private static int? Gender(string? g) => g switch { "Female" => 1, "Male" => 2, _ => null };
+
+    /// <summary>Surely them: born the same day, or credited on this very show.</summary>
+    public static bool Confirmed(TmdbPerson person, TvmazeService.TvmazePerson who, int showId)
+    {
+        if (who.Birthday is { Length: > 0 } b && person.Birthday is { Length: > 0 } pb) return b == pb;
+        var credits = (person.CombinedCredits?.Cast ?? []).Concat(person.CombinedCredits?.Crew ?? []);
+        return credits.Any(c => c.MediaType == "tv" && c.Id == showId);
+    }
+
+    /// <summary>They have a role in a title TVmaze also credits this person in (names compared loosely).</summary>
+    public static bool SharesTitle(TmdbPerson person, IReadOnlySet<string> theirShows) =>
+        theirShows.Count > 0 && (person.CombinedCredits?.Cast ?? []).Concat(person.CombinedCredits?.Crew ?? [])
+            .Any(c => (c.Name ?? c.Title) is { } t && theirShows.Contains(Key(t)));
+
+    /// <summary>The one actor by that name, when nothing else ruled them in or out.</summary>
+    private static TmdbPerson? OnlyActor(List<TmdbPerson> people, List<TmdbSearchPerson> namesakes) =>
+        people.Count == 1 && namesakes.Count == 1 && people[0].KnownForDepartment == "Acting" ? people[0] : null;
+
     /// <summary>A name for comparing: lowercase, no accents or punctuation ("Nate' Jones" = "Nate Jones").</summary>
-    private static string Key(string name)
+    public static string Key(string name)
     {
         var sb = new StringBuilder();
         foreach (var ch in name.Normalize(NormalizationForm.FormD))
