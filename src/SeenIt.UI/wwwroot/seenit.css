@@ -2238,3 +2238,6 @@ img.avatar.avatar-img.more-avatar { width: 48px; height: 48px; }
 .wide-card.in-run::after { content: ""; position: absolute; left: 0; right: -14px; bottom: -7px; height: 3px; background: var(--accent); }
 .wide-card.in-run.run-first::after { border-radius: 3px 0 0 3px; }
 .wide-card.in-run.run-last::after { right: 0; border-radius: 0 3px 3px 0; }
+/* Up next: as wide as Recently watched's cards on desktop, and a little narrower on phones so the next card peeks in. */
+.card-scroller.upnext-scroller { grid-auto-columns: 280px; }
+@media (max-width: 700px) { .card-scroller.upnext-scroller { grid-auto-columns: 72%; } .home-skel-upnext { height: 222px; } }

@@ -141,7 +141,7 @@
                             }
                             else
                             {
-                                <div class="card-scroller">
+                                <div class="card-scroller upnext-scroller">
                                     @foreach (var p in dash.UpNext) { <UpNextCard Progress="p" OnProgress="UpdateUpNext" OnWatched="LoadDashboard" @key="p.ShowTmdbId" /> }
                                 </div>
                             }
