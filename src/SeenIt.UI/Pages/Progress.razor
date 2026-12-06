@@ -40,7 +40,7 @@
                         <span class="mini-title">@f.Name</span>
                         <div class="inline">
                             <ProgressBar Value="f.Seen" Max="f.Released" />
-                            <span class="muted small nowrap">@f.Seen/@f.Released</span>
+                            <span class="muted small nowrap">@f.Seen/@f.Released · @Percent(f.Seen, f.Released)</span>
                         </div>
                         @if (f.Next is { } n) { <div class="small">Next: <a href="@($"movie/{n.TmdbId}")"><b>@n.Title</b>@(n.Year is { } y ? $" ({y})" : "")</a></div> }
                         else { <div class="small ok">Seen them all@(f.Upcoming > 0 ? $" · {f.Upcoming} more coming" : "")</div> }
@@ -123,7 +123,7 @@ else if (items is not null)
                         @if (p.Rewatch is { } rw) { <span class="pill rewatch-pill small"><Icon Name="repeat" Size="12" /> @Show.RewatchLabel(rw)</span> }
                         <div class="inline">
                             <ProgressBar Value="p.Watched" Max="p.Aired" />
-                            <span class="muted small nowrap">@p.Watched/@p.Aired</span>
+                            <span class="muted small nowrap">@p.Watched/@p.Aired · @Percent(p.Watched, p.Aired)</span>
                         </div>
                         @if (p.NextEpisode is { } n)
                         {
@@ -177,6 +177,9 @@ else if (items is not null)
 }
 <ReloadOnMenu OnChange="Load" />
 @code {
+    /// <summary>"50%": rounded down, so a show isn't 100% until every aired episode is seen.</summary>
+    private static string Percent(int done, int of) => of <= 0 ? "0%" : $"{Math.Min(100, done * 100 / of)}%";
+
     [Inject] private NavigationManager Nav { get; set; } = default!;
     /// <summary>Someone else's progress (read-only), shared at u/{name}/progress.</summary>
     [Parameter] public string? UserName { get; set; }
