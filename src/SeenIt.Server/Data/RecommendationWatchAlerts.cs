@@ -23,6 +23,8 @@ public static class RecommendationWatchAlerts
         foreach (var g in byUser)
         {
             var titles = g.Select(p => p.TmdbId).Distinct().ToList();
+            // Appearing offline: their own inbox still clears, but the sender hears about it once they're back.
+            var offline = await db.Users.AsNoTracking().Where(u => u.Id == g.Key).Select(u => u.OfflineSince).FirstOrDefaultAsync(ct) is not null;
             var recs = await db.Recommendations
                 .Where(r => r.ToId == g.Key && titles.Contains(r.TmdbId)
                             && (r.DismissedAt == null || !db.Notifications.Any(n => n.WatchedRecommendationId == r.Id)))
@@ -41,6 +43,7 @@ public static class RecommendationWatchAlerts
                         n.ReadAt = DateTimeOffset.UtcNow;
                     added++;   // something to save
                 }
+                if (offline) continue;
                 if (await db.Notifications.AnyAsync(n => n.WatchedRecommendationId == rec.Id, ct)) continue;   // sender already told
 
                 var from = await db.Users.AsNoTracking().Where(u => u.Id == rec.FromId)

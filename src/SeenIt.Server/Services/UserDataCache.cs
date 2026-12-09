@@ -34,11 +34,13 @@ public class UserDataCache(IMemoryCache cache, AppDbContext db)
               (SELECT count(*) FROM "Rewatches" WHERE "UserId" = {userId}) AS "Rewatches",
               (SELECT max(coalesce("CompletedAt", "StartedAt")) FROM "Rewatches" WHERE "UserId" = {userId}) AS "LastRewatch"
             """).FirstAsync(ct);
-        var user = await db.Users.AsNoTracking().Where(u => u.Id == userId).Select(u => new { u.TimeZone, u.TrackingSince, u.PrefsJson }).FirstOrDefaultAsync(ct);
+        var user = await db.Users.AsNoTracking().Where(u => u.Id == userId).Select(u => new { u.TimeZone, u.TrackingSince, u.PrefsJson, u.OfflineSince }).FirstOrDefaultAsync(ct);
+        // Appearing offline: someone else sees less than they do (AppDbContext.HideOffline), so theirs is kept apart.
+        var seenAsOther = user?.OfflineSince is { } off && db.HideOffline && db.Viewer != userId ? $"|offline:{off.UtcTicks}" : "";
         // Preferences that change what stats count are part of the key too.
         var firstOnly = !UserPrefsStore.Read(user?.PrefsJson).CountRewatches;
         return $"{fp.Plays}|{fp.PlaySum:R}|{fp.LastAdded?.UtcTicks}|{fp.Ratings}|{fp.RatingSum:R}|{fp.LastRated?.UtcTicks}"
-             + $"|{fp.States}|{fp.StateSum}|{fp.LastState?.UtcTicks}|{fp.Rewatches}|{fp.LastRewatch?.UtcTicks}|{user?.TimeZone}|{user?.TrackingSince}|{firstOnly}";
+             + $"|{fp.States}|{fp.StateSum}|{fp.LastState?.UtcTicks}|{fp.Rewatches}|{fp.LastRewatch?.UtcTicks}|{user?.TimeZone}|{user?.TrackingSince}|{firstOnly}{seenAsOther}";
     }
 
     /// <param name="key">What's being cached and its parameters, e.g. "review:2026:10:America/New_York".</param>

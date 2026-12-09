@@ -113,6 +113,15 @@ else { <h1>Settings</h1> }
                 </select>
             </div>
             <p class="muted small">Each review can have its own audience: pick it when you write one, or change it later on the review.</p>
+            <h3>Appear offline</h3>
+            <label class="check">
+                <input type="checkbox" checked="@(Session.Me?.OfflineSince is not null)" @onchange="e => SetOffline((bool)e.Value!)" />
+                Hide what I watch, rate and review, and what I'm watching now, from everyone (friends too)
+            </label>
+            <p class="muted small">
+                @if (Session.Me?.OfflineSince is { } off) { <text>On since @off.ToLocalTime().ToString(Fmt.DateLong). Turn it off and everything since shows, on the dates it happened.</text> }
+                else { <text>Until you turn it off. Then it all shows, on the dates it happened.</text> }
+            </p>
             <h3>Who can follow you</h3>
             <div class="segmented" role="radiogroup" aria-label="Who can follow you">
                 <button role="radio" aria-checked="@(!Fmt.Prefs.ApproveFollowers)" class="@(Fmt.Prefs.ApproveFollowers ? "" : "on")"
@@ -1112,6 +1121,17 @@ else { <h1>Settings</h1> }
 </div>
 
 @code {
+    private async Task SetOffline(bool on)
+    {
+        try
+        {
+            await Api.SetPreferencesAsync(new PreferencesRequest(AppearOffline: on));
+            Session.Update(me => me with { OfflineSince = on ? DateTimeOffset.UtcNow : null });
+            Toasts.Show(on ? "Appearing offline: nobody sees your new activity" : "Back online: everything since shows, as it happened");
+        }
+        catch (Exception ex) { Toasts.Error(ex); }
+    }
+
     private sealed record Group(string Key, string Title, string Icon, string Blurb, string[] Sections);
 
     /// <summary>The settings pages and which sections live on each (old settings#section links are sent to the right one).</summary>

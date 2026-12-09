@@ -244,6 +244,14 @@ app.UseRateLimiter();
 app.Use(EndpointTimings.Middleware);
 app.UseAuthentication();
 app.UseAuthorization();
+// "Appear offline": from here on, the request's database hides other people's offline activity (AppDbContext.HideOffline).
+app.Use(async (ctx, next) =>
+{
+    var db = ctx.RequestServices.GetRequiredService<AppDbContext>();
+    db.Viewer = SeenIt.Server.Endpoints.AuthEndpoints.OptionalUserId(ctx.User) ?? Guid.Empty;
+    db.HideOffline = true;
+    await next();
+});
 app.Use(LiveHub.Middleware);
 
 app.MapGet("/healthz", () => Results.Ok("ok"));

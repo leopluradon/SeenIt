@@ -2310,3 +2310,8 @@ a.yr-month:hover { border-color: var(--accent); color: var(--text); }
 .party-hat::after { content: ""; position: absolute; top: -32px; left: calc(50% + 3px); width: 12px; height: 12px; border-radius: 50%; background: #ffd166; z-index: 3; transform: rotate(14deg); }
 .anniversary-line { font-weight: 700; color: var(--accent-hover); }
 @media (prefers-reduced-motion: reduce) { .confetti, .egg { display: none; } }
+/* Appearing offline: a grey dot on your picture in the top bar. */
+.avatar.appear-offline { position: relative; overflow: visible; }
+.avatar.appear-offline::after { content: ""; position: absolute; right: -1px; bottom: -1px; width: 12px; height: 12px; border-radius: 50%;
+    background: var(--muted); border: 2px solid var(--bg); }
+.avatar.has-picture.appear-offline img { border-radius: 50%; }

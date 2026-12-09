@@ -7,6 +7,9 @@ public class AppUser : IdentityUser<Guid>
 {
     public string? DisplayName { get; set; }
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
+    /// <summary>"Appear offline" (Settings → Privacy): since when. What you watch, rate or review from then on, and
+    /// what you're watching now, are hidden from everyone else until you turn it off (then it all shows, as dated).</summary>
+    public DateTimeOffset? OfflineSince { get; set; }
 
     /// <summary>Secret in the user's Jellyfin webhook URL; identifies the user without a login.</summary>
     public string JellyfinToken { get; set; } = NewToken();

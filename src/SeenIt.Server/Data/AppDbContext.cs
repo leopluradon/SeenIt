@@ -7,6 +7,14 @@ namespace SeenIt.Server.Data;
 public class AppDbContext(DbContextOptions<AppDbContext> options)
     : IdentityDbContext<AppUser, IdentityRole<Guid>, Guid>(options)
 {
+    /// <summary>
+    /// "Appear offline": on a web request (set by middleware) plays, ratings and reviews someone made while appearing
+    /// offline, and their check-ins, are left out of every query unless they're the viewer's own. Background work leaves
+    /// HideOffline off and sees everything. Viewer is Guid.Empty for someone signed out.
+    /// </summary>
+    public bool HideOffline { get; set; }
+    public Guid Viewer { get; set; }
+
     public DbSet<MovieMeta> Movies => Set<MovieMeta>();
     public DbSet<ShowMeta> Shows => Set<ShowMeta>();
     public DbSet<EpisodeMeta> Episodes => Set<EpisodeMeta>();
@@ -107,6 +115,13 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             e.HasIndex(x => x.AirDate);
         });
 
+        // "Appear offline" (see HideOffline): someone else's plays, ratings and reviews from while they appear offline,
+        // and their check-ins, are out of sight on web requests.
+        b.Entity<WatchEvent>().HasQueryFilter(w => !HideOffline || w.UserId == Viewer
+            || !Users.Any(u => u.Id == w.UserId && u.OfflineSince != null && (w.CreatedAt >= u.OfflineSince || w.WatchedAt >= u.OfflineSince)));
+        b.Entity<Rating>().HasQueryFilter(r => !HideOffline || r.UserId == Viewer || !Users.Any(u => u.Id == r.UserId && u.OfflineSince != null && r.RatedAt >= u.OfflineSince));
+        b.Entity<CheckIn>().HasQueryFilter(c => !HideOffline || c.UserId == Viewer || !Users.Any(u => u.Id == c.UserId && u.OfflineSince != null));
+        b.Entity<WrittenReview>().HasQueryFilter(r => !HideOffline || r.UserId == Viewer || !Users.Any(u => u.Id == r.UserId && u.OfflineSince != null && r.CreatedAt >= u.OfflineSince));
         b.Entity<WatchEvent>(e =>
         {
             e.HasIndex(x => new { x.UserId, x.Type, x.TmdbId });

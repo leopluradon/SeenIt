@@ -48,7 +48,8 @@ public record MeDto(
     TimeFormat TimeFormat = TimeFormat.DaysHours,
     string? Avatar = null,    // profile picture path, null when there's none
     UpNextSort UpNextSort = UpNextSort.LastWatched,
-    UserPrefs? Prefs = null);
+    UserPrefs? Prefs = null,
+    DateTimeOffset? OfflineSince = null);   // appearing offline since then (null: not)
 
 /// <summary>How long stretches of time read: "48d 7h", "1,159h", "48d 7h 23m" or "1,159h 23m". Under a day all read "5h 12m".</summary>
 public enum TimeFormat { DaysHours, Hours, DaysHoursMinutes, HoursMinutes }
@@ -83,7 +84,8 @@ public record PreferencesRequest(
     RatingScale? RatingScale = null,
     TimeFormat? TimeFormat = null,
     UpNextSort? UpNextSort = null,
-    UserPrefs? Prefs = null);   // replaces all of them at once
+    UserPrefs? Prefs = null,    // replaces all of them at once
+    bool? AppearOffline = null);   // on: hide new activity and what you're watching from everyone; off: it all shows, as dated
 
 public enum DateStyle { MonthFirst, DayFirst, Iso }
 /// <summary>What tapping ✓ / Mark watched does: ask when, or record it straight away.</summary>

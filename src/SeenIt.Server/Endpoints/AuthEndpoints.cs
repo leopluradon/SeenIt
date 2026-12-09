@@ -5,6 +5,7 @@ using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Authentication.BearerToken;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Options;
 using SeenIt.Contracts;
@@ -169,7 +170,7 @@ public static partial class AuthEndpoints
                 await users.UpdateAsync(u);
             }
             return TypedResults.Ok(new MeDto(u.Id, u.UserName!, u.Email!, u.DisplayName, u.CreatedAt, u.HideSpoilers, u.BlurSpoilerImages,
-                u.HiddenHomeSections, u.Tabs, u.Region, u.Visibility, u.TrackingSince, admins.IsAdmin(u.UserName), u.TimeZone, u.HomeOrder, u.Theme, u.RatingScale, u.TimeFormat, AvatarService.Path(u.UserName!, u.AvatarVersion), u.UpNextSort, u.Prefs()));
+                u.HiddenHomeSections, u.Tabs, u.Region, u.Visibility, u.TrackingSince, admins.IsAdmin(u.UserName), u.TimeZone, u.HomeOrder, u.Theme, u.RatingScale, u.TimeFormat, AvatarService.Path(u.UserName!, u.AvatarVersion), u.UpNextSort, u.Prefs(), u.OfflineSince));
         });
 
         // Profile picture: any common image, cropped to a square on the server.
@@ -205,10 +206,14 @@ public static partial class AuthEndpoints
             return Results.NoContent();
         });
 
-        me.MapPut("/preferences", async (PreferencesRequest req, ClaimsPrincipal p, UserManager<AppUser> users, SocialService social, CancellationToken ct) =>
+        me.MapPut("/preferences", async (PreferencesRequest req, ClaimsPrincipal p, UserManager<AppUser> users, SocialService social, AppDbContext db, CancellationToken ct) =>
         {
             var u = await users.FindByIdAsync(p.UserId().ToString());
             if (u is null) return Results.Unauthorized();
+            // Appear offline: on from now; off, and everything since shows (as dated), held-back alerts included.
+            DateTimeOffset? offlineEnded = null;
+            if (req.AppearOffline is true) u.OfflineSince ??= DateTimeOffset.UtcNow;
+            else if (req.AppearOffline is false && u.OfflineSince is { } was) { offlineEnded = was; u.OfflineSince = null; }
             if (req.HideSpoilers is { } hide) u.HideSpoilers = hide;
             if (req.RatingScale is { } scale && Enum.IsDefined(scale)) u.RatingScale = scale;
             if (req.TimeFormat is { } tf && Enum.IsDefined(tf)) u.TimeFormat = tf;
@@ -250,6 +255,12 @@ public static partial class AuthEndpoints
             }
             await users.UpdateAsync(u);
             if (wasApproving && !u.Prefs().ApproveFollowers) await social.ApproveAllAsync(u.Id, ct);
+            if (offlineEnded is { } offlineFrom)
+            {
+                // "Sam watched Heat" alerts for what was watched while offline, now that it's visible.
+                var plays = await db.WatchEvents.AsNoTracking().Where(w => w.UserId == u.Id && w.CreatedAt >= offlineFrom).ToListAsync(ct);
+                if (plays.Count > 0) await RecommendationWatchAlerts.NotifyAsync(db, plays, ct);
+            }
             return Results.NoContent();
         });
 

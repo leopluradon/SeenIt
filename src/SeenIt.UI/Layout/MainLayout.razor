@@ -89,7 +89,9 @@
                 <Authorized>
                     <NotificationBell />
                     <div class="usermenu">
-                        <button class="avatar @(Session.Me?.Avatar is not null ? "has-picture" : "")" @onclick="() => menuOpen = !menuOpen" aria-label="Account menu" aria-expanded="@menuOpen">
+                        @* Appearing offline: a grey dot on your picture, so it isn't forgotten. *@
+                        <button class="avatar @(Session.Me?.Avatar is not null ? "has-picture" : "") @(Session.Me?.OfflineSince is not null ? "appear-offline" : "")" @onclick="() => menuOpen = !menuOpen"
+                                aria-label="@(Session.Me?.OfflineSince is not null ? "Account menu (appearing offline)" : "Account menu")" title="@(Session.Me?.OfflineSince is not null ? "Appearing offline" : null)" aria-expanded="@menuOpen">
                             @if (Session.Me?.Avatar is { } pic) { <img src="@(new Uri(Api.BaseAddress, pic).ToString())" alt="" /> }
                             else { @Initial(context.User.Identity?.Name) }
                         </button>
