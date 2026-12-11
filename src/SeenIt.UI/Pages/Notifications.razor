@@ -56,6 +56,9 @@ else if (data is not null)
                                     <button class="btn btn-sm btn-primary" disabled="@busy" @onclick="() => MarkMissed(n, at)" @onclick:preventDefault @onclick:stopPropagation>
                                         <Icon Name="check" Size="14" /> Yes, mark watched
                                     </button>
+                                    <button class="btn btn-sm" disabled="@busy" @onclick="() => otherFor = n" @onclick:preventDefault @onclick:stopPropagation>
+                                        <Icon Name="calendar" Size="14" /> Other time…
+                                    </button>
                                     <button class="btn btn-sm btn-ghost" disabled="@busy" @onclick="() => NotMissed(n)" @onclick:preventDefault @onclick:stopPropagation>No</button>
                                     <span class="muted tiny">Around @at.ToLocalTime().ToString(Fmt.DateShort), @at.ToLocalTime().ToString(Fmt.TimeOnly)</span>
                                 </div>
@@ -68,7 +71,29 @@ else if (data is not null)
         </section>
     }
 }
+@if (otherFor is { } pick)
+{
+    @* Yes, but at another time: the usual "when did you watch" choices, starting from the time it guessed. *@
+    <WatchDialog Open="true" OpenChanged="o => { if (!o) otherFor = null; }" What="@($"{Fmt.Ep(pick.SeasonNumber, pick.EpisodeNumber)}")"
+                 Heading="When did you watch it?" Initial="pick.MissedAt" OnPick="c => MarkMissedAt(pick, c)" />
+}
 @code {
+    private NotificationDto? otherFor;
+
+    private async Task MarkMissedAt(NotificationDto n, WatchChoice c)
+    {
+        otherFor = null;
+        busy = true;
+        try
+        {
+            await Api.WatchAsync(Fmt.Watch(MediaType.Episode, n.TmdbId, c, n.SeasonNumber, n.EpisodeNumber));
+            Drop(n);   // the play clears the alert on the server too
+            Toasts.Show($"Marked {Fmt.Ep(n.SeasonNumber, n.EpisodeNumber)} watched{Fmt.When(c)}");
+        }
+        catch (Exception ex) { Toasts.Error(ex); }
+        finally { busy = false; }
+    }
+
     private bool busy;
 
     private void Drop(NotificationDto n) =>
