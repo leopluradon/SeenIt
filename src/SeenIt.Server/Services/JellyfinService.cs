@@ -107,6 +107,12 @@ public record JellyfinPayload(
             case "UserDataSaved" when SaveReason == "TogglePlayed":
                 return Played == true ? (true, "Marked played") : (false, "Marked unplayed");
 
+            // Jellyfin's own "finished": it marks the item played when playback ends near the end. This also arrives
+            // when the Playback Stop notification goes missing (the app closed, the connection dropped) or comes
+            // without a position, which used to lose the play. Both arriving still records it once (DuplicateWindow).
+            case "UserDataSaved" when SaveReason == "PlaybackFinished":
+                return Played == true ? (true, "Finished (Jellyfin marked it played)") : (false, "Finished, but Jellyfin didn't mark it played");
+
             default:
                 return (false, $"Ignored {NotificationType ?? "unknown"} event");
         }
@@ -151,14 +157,16 @@ public class JellyfinService(AppDbContext db, TmdbClient tmdb, TrackingService t
             outcome = "Error: " + ex.Message;
         }
 
-        // Ignore the noisy progress pings in the visible log.
-        if (payload.NotificationType is not ("PlaybackProgress" or "PlaybackStart"))
+        // Leave the noisy progress pings out of the visible log (Jellyfin also saves progress every few seconds), so it
+        // reaches back far enough to see what happened to a play.
+        if (payload.NotificationType is not ("PlaybackProgress" or "PlaybackStart")
+            && !(payload.NotificationType == "UserDataSaved" && payload.SaveReason is "PlaybackProgress" or "PlaybackStart"))
         {
             var name = source == WatchSource.Jellyfin ? payload.DisplayName : $"{WatchSources.Name(source)} · {payload.DisplayName}";
             db.JellyfinEvents.Add(new JellyfinEvent { UserId = user.Id, ItemName = name.Length > 300 ? name[..300] : name, Outcome = outcome });
             await db.SaveChangesAsync(ct);
             var stale = await db.JellyfinEvents.Where(e => e.UserId == user.Id)
-                .OrderByDescending(e => e.ReceivedAt).Skip(50).Select(e => e.Id).ToListAsync(ct);
+                .OrderByDescending(e => e.ReceivedAt).Skip(200).Select(e => e.Id).ToListAsync(ct);
             if (stale.Count > 0)
             {
                 db.JellyfinEvents.RemoveRange(stale.Select(id => new JellyfinEvent { Id = id }));
@@ -200,6 +208,11 @@ public class JellyfinService(AppDbContext db, TmdbClient tmdb, TrackingService t
         var req = await ResolveAsync(p, ct);
         if (req is null) return $"{reason}, but couldn't match it on TMDB";
 
+        // One at a time per user: "finished" and "stopped" for the same episode arrive a second apart.
+        var gate = Gates.GetOrAdd(user.Id, _ => new SemaphoreSlim(1, 1));
+        await gate.WaitAsync(ct);
+        try
+        {
         var since = DateTimeOffset.UtcNow - DuplicateWindow;
         var dup = await db.WatchEvents.AnyAsync(w => w.UserId == user.Id && w.Type == req.Type && w.TmdbId == req.TmdbId
                                                      && w.SeasonNumber == req.SeasonNumber && w.EpisodeNumber == req.EpisodeNumber
@@ -211,7 +224,11 @@ public class JellyfinService(AppDbContext db, TmdbClient tmdb, TrackingService t
             reason, source, user.UserName);
         await live.NotifyWithFollowersAsync(db, user.Id, ct);
         return $"{reason} → scrobbled";
+        }
+        finally { gate.Release(); }
     }
+
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<Guid, SemaphoreSlim> Gates = new();
 
     /// <summary>Playback start/progress pings keep the user's "watching now" status current.</summary>
     private async Task<string> NowPlayingAsync(AppUser user, JellyfinPayload p, WatchSource source, CancellationToken ct)

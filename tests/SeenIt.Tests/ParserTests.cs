@@ -184,6 +184,9 @@ public class JellyfinPayloadTests
         Assert.True(P("""{"NotificationType":"UserDataSaved","ItemType":"Movie","SaveReason":"TogglePlayed","Played":"True"}""").Decide(90).Scrobble);
         Assert.False(P("""{"NotificationType":"UserDataSaved","ItemType":"Movie","SaveReason":"TogglePlayed","Played":"False"}""").Decide(90).Scrobble);
         Assert.False(P("""{"NotificationType":"UserDataSaved","ItemType":"Movie","SaveReason":"PlaybackProgress","Played":"True"}""").Decide(90).Scrobble);
+        // Jellyfin's own "finished" counts, so a play survives a lost Playback Stop.
+        Assert.True(P("""{"NotificationType":"UserDataSaved","ItemType":"Episode","SaveReason":"PlaybackFinished","Played":"True"}""").Decide(90).Scrobble);
+        Assert.False(P("""{"NotificationType":"UserDataSaved","ItemType":"Episode","SaveReason":"PlaybackFinished","Played":"False"}""").Decide(90).Scrobble);
     }
 
     [Fact]
