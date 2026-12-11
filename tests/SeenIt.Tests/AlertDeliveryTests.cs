@@ -41,9 +41,9 @@ public class AlertDeliveryTests
 
         var alerts = new ReleaseAlertService(db, null!, null!, new ConfigurationBuilder().Build(), NullLogger<ReleaseAlertService>.Instance);
         var list = await alerts.ListAsync(user, default);
-        Assert.Equal(["Episode", "Follower", "Poll", "RecWatched", "Recommendation", "WatchedWith"], list.Items.Select(i => i.Title).Order(StringComparer.Ordinal));   // Movie is push-only, Person off
-        Assert.Equal(6, list.Unread);
-        Assert.Equal(6, await alerts.UnreadAsync(user, default));
+        Assert.Equal(["Episode", "Follower", "MissedEpisode", "Poll", "RecWatched", "Recommendation", "WatchedWith"], list.Items.Select(i => i.Title).Order(StringComparer.Ordinal));   // Movie is push-only, Person off
+        Assert.Equal(7, list.Unread);
+        Assert.Equal(7, await alerts.UnreadAsync(user, default));
     }
 
     [Fact]

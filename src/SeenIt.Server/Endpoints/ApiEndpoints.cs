@@ -507,6 +507,10 @@ public static class ApiEndpoints
             if (await db.Users.FirstOrDefaultAsync(u => u.Id == p.UserId(), ct) is { } me) await a.ScanAsync(me, ct);
             return await a.ListAsync(p.UserId(), ct);
         });
+        // "No" on a "Did you watch…?" alert (only those can be deleted this way).
+        g.MapDelete("/notifications/{id:guid}", async (Guid id, ClaimsPrincipal p, AppDbContext db, CancellationToken ct) =>
+            await db.Notifications.Where(n => n.Id == id && n.UserId == p.UserId() && n.Kind == AlertKind.MissedEpisode).ExecuteDeleteAsync(ct) > 0
+                ? Results.NoContent() : Results.NotFound());
         g.MapGet("/notifications/unread", async (ClaimsPrincipal p, ReleaseAlertService a, CancellationToken ct) => new { unread = await a.UnreadAsync(p.UserId(), ct) });
         g.MapPost("/notifications/read", async (ClaimsPrincipal p, ReleaseAlertService a, CancellationToken ct) =>
         {

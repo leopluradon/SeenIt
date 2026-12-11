@@ -76,6 +76,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             // An alert is a nice-to-have: it must never fail the play that was just saved.
             try { await RecommendationWatchAlerts.NotifyAsync(this, plays, cancellationToken); }
             catch (Exception ex) when (ex is not OperationCanceledException) { Console.Error.WriteLine($"Recommendation watch alert failed: {ex}"); }
+            try { await MissedEpisodeAlerts.CheckAsync(this, plays, cancellationToken); }
+            catch (Exception ex) when (ex is not OperationCanceledException) { Console.Error.WriteLine($"Missed episode check failed: {ex}"); }
             finally { checkingRecommendations = false; }
         }
         return saved;
@@ -281,7 +283,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
         {
             // One release alert per title/episode, but a recommendation of it, or a friend watching one you
             // recommended, are separate alerts about the same title; so are each poll's and each follower's.
-            e.HasIndex(x => new { x.UserId, x.Type, x.TmdbId, x.SeasonNumber, x.EpisodeNumber, x.RecommendationId, x.WatchedRecommendationId, x.PollId, x.FromUserId })
+            e.HasIndex(x => new { x.UserId, x.Type, x.TmdbId, x.SeasonNumber, x.EpisodeNumber, x.RecommendationId, x.WatchedRecommendationId, x.PollId, x.FromUserId, x.Kind })
                 .IsUnique().AreNullsDistinct(false);
             e.HasIndex(x => new { x.UserId, x.CreatedAt });
             e.HasIndex(x => x.PushedAt).HasFilter("\"PushedAt\" IS NULL");   // the push worker's queue

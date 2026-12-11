@@ -1,6 +1,7 @@
 @page "/notifications"
 @attribute [Authorize]
 @inject ApiClient Api
+@inject Toasts Toasts
 <PageTitle>Alerts · SeenIt</PageTitle>
 
 <div class="page-head">
@@ -47,7 +48,18 @@ else if (data is not null)
                         else { <img src="@Img.Poster(n.PosterPath, "w92")" alt="" loading="lazy" /> }
                         <div>
                             <div class="mini-title"><TitleLink Href="@(n.Type == MediaType.Episode && !n.Recommendation ? $"show/{n.TmdbId}" : null)">@n.Title</TitleLink></div>
-                            <div class="muted small">@if (n.From is { } fol) { <span>@(n.FollowRequest ? "Approve or decline in Friends" : fol.Following ? "You follow each other" : "Tap to see their profile and follow back")</span> } else if (n.PollId is not null) { <span>@n.Detail</span> } else if (n.RecommendationWatched) { <span>@n.Detail</span> } else if (n.Recommendation) { <span>@(n.Detail ?? "Recommended to you")</span> } else if (n.Type == MediaType.Episode) { <Spoiler>@n.Detail</Spoiler> <EpisodeBadge Mark="n.Mark" /> } else { <span>@(n.Detail is { Length: > 0 } d && d != "Out today" ? d : "Movie release")</span> }</div>
+                            <div class="muted small">@if (n.MissedAt is not null) { <span>@n.Detail</span> } else if (n.From is { } fol) { <span>@(n.FollowRequest ? "Approve or decline in Friends" : fol.Following ? "You follow each other" : "Tap to see their profile and follow back")</span> } else if (n.PollId is not null) { <span>@n.Detail</span> } else if (n.RecommendationWatched) { <span>@n.Detail</span> } else if (n.Recommendation) { <span>@(n.Detail ?? "Recommended to you")</span> } else if (n.Type == MediaType.Episode) { <Spoiler>@n.Detail</Spoiler> <EpisodeBadge Mark="n.Mark" /> } else { <span>@(n.Detail is { Length: > 0 } d && d != "Out today" ? d : "Movie release")</span> }</div>
+                            @if (n.MissedAt is { } at)
+                            {
+                                @* A possibly missed episode: add it (when it would have finished), or say it wasn't watched. *@
+                                <div class="missed-actions">
+                                    <button class="btn btn-sm btn-primary" disabled="@busy" @onclick="() => MarkMissed(n, at)" @onclick:preventDefault @onclick:stopPropagation>
+                                        <Icon Name="check" Size="14" /> Yes, mark watched
+                                    </button>
+                                    <button class="btn btn-sm btn-ghost" disabled="@busy" @onclick="() => NotMissed(n)" @onclick:preventDefault @onclick:stopPropagation>No</button>
+                                    <span class="muted tiny">Around @at.ToLocalTime().ToString(Fmt.DateShort), @at.ToLocalTime().ToString(Fmt.TimeOnly)</span>
+                                </div>
+                            }
                         </div>
                         @if (!n.Read) { <span class="pill pill-sm">New</span> }
                     </a>
@@ -57,12 +69,38 @@ else if (data is not null)
     }
 }
 @code {
+    private bool busy;
+
+    private void Drop(NotificationDto n) =>
+        data = data! with { Items = data.Items.Where(x => x.Id != n.Id).ToList(), Unread = Math.Max(0, data.Unread - (n.Read ? 0 : 1)) };
+
+    private async Task MarkMissed(NotificationDto n, DateTimeOffset at)
+    {
+        busy = true;
+        try
+        {
+            await Api.WatchAsync(new WatchRequest(MediaType.Episode, n.TmdbId, n.SeasonNumber, n.EpisodeNumber, WatchedAt: at));
+            Drop(n);   // the play clears the alert on the server too
+            Toasts.Show($"Marked {Fmt.Ep(n.SeasonNumber, n.EpisodeNumber)} watched");
+        }
+        catch (Exception ex) { Toasts.Error(ex); }
+        finally { busy = false; }
+    }
+
+    private async Task NotMissed(NotificationDto n)
+    {
+        busy = true;
+        try { await Api.DeleteNotificationAsync(n.Id); Drop(n); }
+        catch (Exception ex) { Toasts.Error(ex); }
+        finally { busy = false; }
+    }
+
     private NotificationsDto? data;
     private string? error;
 
     // Filters: a kind of alert, only new ones, a title.
     private static readonly (string Key, string Label)[] Kinds =
-        [("", "All"), ("episode", "Episodes"), ("movie", "Movies"), ("show", "New series"), ("rec", "Recommended to me"), ("recwatched", "Friends watched my picks"), ("poll", "Movie nights"), ("follower", "New followers")];
+        [("", "All"), ("episode", "Episodes"), ("movie", "Movies"), ("show", "New series"), ("rec", "Recommended to me"), ("recwatched", "Friends watched my picks"), ("poll", "Movie nights"), ("follower", "New followers"), ("missed", "Possibly missed")];
     private string kind = "";
     private bool newOnly;
     private List<FilterChip> Chips =>
@@ -71,7 +109,7 @@ else if (data is not null)
         .. newOnly ? [new FilterChip("New only", () => Set(() => newOnly = false))] : Array.Empty<FilterChip>(),
     ];
     private string find = "";
-    private static string KindOf(NotificationDto n) => n.From is not null ? "follower" : n.PollId is not null ? "poll" : n.RecommendationWatched ? "recwatched" : n.Recommendation ? "rec"
+    private static string KindOf(NotificationDto n) => n.MissedAt is not null ? "missed" : n.From is not null ? "follower" : n.PollId is not null ? "poll" : n.RecommendationWatched ? "recwatched" : n.Recommendation ? "rec"
         : n.Type switch { MediaType.Episode => "episode", MediaType.Movie => "movie", _ => "show" };
     private bool Matches(NotificationDto n) => (kind == "" || KindOf(n) == kind) && (!newOnly || !n.Read)
         && (find.Trim() is not { Length: > 0 } f || n.Title.Contains(f, StringComparison.OrdinalIgnoreCase) || n.Detail?.Contains(f, StringComparison.OrdinalIgnoreCase) == true);

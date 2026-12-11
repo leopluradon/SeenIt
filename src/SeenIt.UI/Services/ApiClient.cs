@@ -124,6 +124,7 @@ public class ApiClient(HttpClient http, TokenManager tokens, IOfflineStore offli
 
     // "Now" is pinned to the moment of the tap, so a play queued offline keeps its real time.
     /// <summary>Records a play. Returns what was added, for Undo; null when it was queued offline.</summary>
+    public Task DeleteNotificationAsync(Guid id) => SendAsync(HttpMethod.Delete, $"api/notifications/{id}");
     public async Task<WatchedResult?> WatchAsync(WatchRequest r)
     {
         var result = await SendQueueableAsync<WatchedResult>(HttpMethod.Post, "api/watch",

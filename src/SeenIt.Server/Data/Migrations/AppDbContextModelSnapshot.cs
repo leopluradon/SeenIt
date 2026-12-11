@@ -1051,6 +1051,9 @@ namespace SeenIt.Server.Data.Migrations
                     b.Property<int>("Kind")
                         .HasColumnType("integer");
 
+                    b.Property<DateTimeOffset?>("MissedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<Guid?>("PollId")
                         .HasColumnType("uuid");
 
@@ -1099,10 +1102,10 @@ namespace SeenIt.Server.Data.Migrations
 
                     b.HasIndex("UserId", "CreatedAt");
 
-                    b.HasIndex("UserId", "Type", "TmdbId", "SeasonNumber", "EpisodeNumber", "RecommendationId", "WatchedRecommendationId", "PollId", "FromUserId")
+                    b.HasIndex("UserId", "Type", "TmdbId", "SeasonNumber", "EpisodeNumber", "RecommendationId", "WatchedRecommendationId", "PollId", "FromUserId", "Kind")
                         .IsUnique();
 
-                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("UserId", "Type", "TmdbId", "SeasonNumber", "EpisodeNumber", "RecommendationId", "WatchedRecommendationId", "PollId", "FromUserId"), false);
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("UserId", "Type", "TmdbId", "SeasonNumber", "EpisodeNumber", "RecommendationId", "WatchedRecommendationId", "PollId", "FromUserId", "Kind"), false);
 
                     b.ToTable("Notifications");
                 });

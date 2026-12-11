@@ -622,6 +622,8 @@ public class Notification
     public Guid? PollId { get; set; }
     /// <summary>Set for a new follower (or follow request): who it is.</summary>
     public Guid? FromUserId { get; set; }
+    /// <summary>A possibly missed episode (AlertKind.MissedEpisode): when it would have finished, between the plays either side.</summary>
+    public DateTimeOffset? MissedAt { get; set; }
     /// <summary>Which kind of alert this is; each kind has its own delivery setting (alert list, push, both, off).</summary>
     public AlertKind Kind { get; set; }
     /// <summary>When it went out as a push notification (or was skipped: no devices, too old). Null = not yet.</summary>

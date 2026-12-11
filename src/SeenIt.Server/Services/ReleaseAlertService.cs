@@ -39,7 +39,7 @@ public class ReleaseAlertService(AppDbContext db, TrackingService tracking, Emai
         return new NotificationsDto(rows.Where(n => n.FromUserId is null || from.ContainsKey(n.FromUserId.Value)).Select(n => new NotificationDto(n.Id, n.Type, n.TmdbId, n.SeasonNumber, n.EpisodeNumber,
             n.Title, n.Detail, n.PosterPath, n.Day, n.ReadAt is not null, n.RecommendationId is not null, n.WatchedRecommendationId is not null,
             n.PollId, n.Type == MediaType.Episode ? marker.Of(n.TmdbId, n.SeasonNumber, n.EpisodeNumber) : EpisodeMark.None,
-            Card(n.FromUserId), n.FromUserId is { } f && waiting.Contains(f))).ToList(), unread);
+            Card(n.FromUserId), n.FromUserId is { } f && waiting.Contains(f), n.Kind == AlertKind.MissedEpisode ? n.MissedAt : null)).ToList(), unread);
     }
 
     public async Task<int> UnreadAsync(Guid userId, CancellationToken ct)
@@ -96,7 +96,7 @@ public class ReleaseAlertService(AppDbContext db, TrackingService tracking, Emai
             // Kinds turned off in Settings → Alerts stay out of the email too.
             var prefs = UserPrefsStore.Read(user.PrefsJson);
             var emailed = Enum.GetValues<AlertKind>().Where(k => prefs.DeliveryFor(k) != AlertDelivery.Off).ToList();
-            var todays = await db.Notifications.AsNoTracking().Where(n => n.UserId == user.Id && n.RecommendationId == null && n.WatchedRecommendationId == null && n.PollId == null && n.FromUserId == null && n.Day == today && emailed.Contains(n.Kind))
+            var todays = await db.Notifications.AsNoTracking().Where(n => n.UserId == user.Id && n.RecommendationId == null && n.WatchedRecommendationId == null && n.PollId == null && n.FromUserId == null && n.Kind != AlertKind.MissedEpisode && n.Day == today && emailed.Contains(n.Kind))
                 .OrderBy(n => n.Title).ThenBy(n => n.SeasonNumber).ThenBy(n => n.EpisodeNumber).ToListAsync(ct);
             if (todays.Count > 0)
             {

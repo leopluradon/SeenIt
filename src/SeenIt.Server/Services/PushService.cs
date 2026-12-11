@@ -175,9 +175,10 @@ public class PushWorker(IServiceScopeFactory scopes, ILogger<PushWorker> log) : 
             if (due.Count == 0) continue;
 
             // Things people do (not releases) go out straight away.
-            foreach (var n in due.Where(n => n.RecommendationId is not null || n.WatchedRecommendationId is not null || n.Kind is AlertKind.WatchedWith or AlertKind.Poll or AlertKind.Follower))
+            foreach (var n in due.Where(n => n.RecommendationId is not null || n.WatchedRecommendationId is not null || n.Kind is AlertKind.WatchedWith or AlertKind.Poll or AlertKind.Follower or AlertKind.MissedEpisode))
             {
                 await push.SendAsync(g.Key, n.Kind == AlertKind.Poll ? new PushPayload(n.Title, n.Detail ?? "", $"polls/{n.PollId}", $"poll-{n.Id:N}")
+                    : n.Kind == AlertKind.MissedEpisode ? new PushPayload(n.Title, n.Detail ?? "", "notifications", $"missed-{n.Id:N}")
                     : n.Kind == AlertKind.Follower ? new PushPayload(n.Title, n.Detail ?? "Tap to see their profile",
                         n.Detail is not null ? "friends?tab=followers" : await FollowerHrefAsync(db, n.FromUserId, ct), $"follower-{n.Id:N}")
                     : n.WatchedRecommendationId is not null || n.Kind == AlertKind.WatchedWith
@@ -186,7 +187,7 @@ public class PushWorker(IServiceScopeFactory scopes, ILogger<PushWorker> log) : 
                 n.PushedAt = now;
             }
 
-            var releases = due.Where(n => n.RecommendationId is null && n.WatchedRecommendationId is null && n.Kind is not (AlertKind.WatchedWith or AlertKind.Poll or AlertKind.Follower)).ToList();
+            var releases = due.Where(n => n.RecommendationId is null && n.WatchedRecommendationId is null && n.Kind is not (AlertKind.WatchedWith or AlertKind.Poll or AlertKind.Follower or AlertKind.MissedEpisode)).ToList();
             if (releases.Count == 0) continue;
             var zone = ReviewService.Zone(people.GetValueOrDefault(g.Key)?.TimeZone);
             var local = TimeZoneInfo.ConvertTime(now, zone);
