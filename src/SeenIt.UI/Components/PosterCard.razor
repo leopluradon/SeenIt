@@ -10,7 +10,11 @@
         {
             <div class="poster-fallback"><Icon Name="@(Media.Type == MediaType.Movie ? "film" : "tv")" Size="32" /><span>@Media.Title</span></div>
         }
-        @if (Badge is not null) { <span class="poster-badge">@Badge</span> }
+        @if (Badge is not null)
+        {
+            @* Someone else's rating of something you haven't seen can be a spoiler (Settings → Spoilers → Scores). *@
+            <span class="poster-badge">@if (BadgeSeen is { } bs) { <ScoreSpoiler Watched="bs">@Badge</ScoreSpoiler> } else { @Badge }</span>
+        }
         @if (Media.Watched == true || Media.OnWatchlist == true)
         {
             @* Seen it / on your watchlist, so lists of suggestions don't look all new. *@
@@ -63,6 +67,9 @@
 
     [Parameter, EditorRequired] public MediaSummary Media { get; set; } = default!;
     [Parameter] public string? Badge { get; set; }
+    /// <summary>The badge is someone else's rating: whether you've seen the title (blurred if not, per Settings).
+    /// Null for anything else.</summary>
+    [Parameter] public bool? BadgeSeen { get; set; }
     [Parameter] public string? Sub { get; set; }
     /// <summary>A premiere/finale badge for an episode's card.</summary>
     [Parameter] public EpisodeMark Mark { get; set; }

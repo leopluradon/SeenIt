@@ -88,7 +88,7 @@ else if (items is not null)
                             <span class="muted small">@(r.Type == MediaType.Episode ? Fmt.Ep(r.SeasonNumber, r.EpisodeNumber) : r.SeasonNumber is { } rs ? (rs == 0 ? "Specials" : $"Season {rs}") : r.Type == MediaType.Movie ? "Movie" : "TV")<span class="dot-sep">rated @r.RatedAt.ToLocalTime().ToString(Fmt.DateLong)</span></span>
                         </span>
                     </a>
-                    <span class="pill">@Fmt.RatingBadge(r.Rating)</span>
+                    <span class="pill">@if (r.YouWatched is { } yw) { <ScoreSpoiler Watched="yw">@Fmt.RatingBadge(r.Rating)</ScoreSpoiler> } else { @Fmt.RatingBadge(r.Rating) }</span>
                 </li>
             }
         </ol>
@@ -99,7 +99,7 @@ else if (items is not null)
         @foreach (var r in shown)
         {
             <PosterCard Media="@(new MediaSummary(r.Type == MediaType.Movie ? MediaType.Movie : MediaType.Show, r.TmdbId, r.Title, null, r.PosterPath, null, null, null))"
-                        Badge="@Fmt.RatingBadge(r.Rating)" ShowScore="false"
+                        Badge="@Fmt.RatingBadge(r.Rating)" BadgeSeen="r.YouWatched" ShowScore="false"
                         Href="@RatedHref(r)" TitleHref="@(r.Type == MediaType.Movie || (r.SeasonNumber is null && r.EpisodeNumber is null) ? null : $"show/{r.TmdbId}")"
                         Ctx="@(r.Type == MediaType.Episode && r.SeasonNumber is { } cs && r.EpisodeNumber is { } ce ? Menu.Episode(r.TmdbId, cs, ce, r.Title, null, r.PosterPath) : null)"
                         Sub="@(r.Type == MediaType.Episode ? Fmt.Ep(r.SeasonNumber, r.EpisodeNumber) : r.SeasonNumber is { } rs ? (rs == 0 ? "Specials" : $"Season {rs}") : r.RatedAt.ToLocalTime().ToString(Fmt.DateLong))"

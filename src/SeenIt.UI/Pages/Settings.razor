@@ -540,7 +540,7 @@ else { <h1>Settings</h1> }
                     </select>
                 </label>
                 <label class="pref-inline">
-                    <span>Blur scores (IMDb, Rotten Tomatoes…)</span>
+                    <span>Blur scores and ratings</span>
                     <select id="score-spoilers" class="fit-select" value="@Fmt.Prefs.ScoreSpoilers"
                             @onchange='e => SavePrefs(p => p with { ScoreSpoilers = Enum.TryParse<ScoreSpoilers>(e.Value?.ToString(), out var v) ? v : ScoreSpoilers.Off }, "Saved")'>
                         <option value="@ScoreSpoilers.Off">Never</option>
@@ -548,7 +548,7 @@ else { <h1>Settings</h1> }
                         <option value="@ScoreSpoilers.Always">Everywhere</option>
                     </select>
                 </label>
-                <p class="muted small">A show or season counts as watched once you've seen every aired episode. Your own ratings always show.</p>
+                <p class="muted small">IMDb, Rotten Tomatoes and the like, plus other people's ratings. Tap one to show it. Your own ratings always show.</p>
             </div>
         </section>
 

@@ -64,7 +64,7 @@
             <div class="poster-scroller">
                 @foreach (var r in P.TopRated)
                 {
-                    <PosterCard Media="@(new MediaSummary(r.Type, r.TmdbId, r.Title, null, r.PosterPath, null, null, null))" Badge="@Fmt.RatingBadge(r.Rating)" ShowScore="false" @key="(r.Type, r.TmdbId)" />
+                    <PosterCard Media="@(new MediaSummary(r.Type, r.TmdbId, r.Title, null, r.PosterPath, null, null, null))" Badge="@Fmt.RatingBadge(r.Rating)" BadgeSeen="r.YouWatched" ShowScore="false" @key="(r.Type, r.TmdbId)" />
                 }
             </div>
             break;

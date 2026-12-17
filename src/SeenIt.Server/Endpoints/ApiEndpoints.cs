@@ -907,8 +907,8 @@ public static class ApiEndpoints
             Shared(name, p, s, ProfilePart.History, (o, _) => t.GetProgressAsync(o.Id, ct), ct));
         shared.MapGet("/progress/franchises", (string name, ClaimsPrincipal p, SocialService s, MoreStatsService m, CancellationToken ct) =>
             Shared(name, p, s, ProfilePart.History, (o, _) => m.FranchiseProgressAsync(o.Id, ct), ct));
-        shared.MapGet("/ratings", (string name, MediaType? type, ClaimsPrincipal p, SocialService s, TrackingService t, CancellationToken ct) =>
-            Shared(name, p, s, ProfilePart.Ratings, (o, _) => t.GetRatingsAsync(o.Id, type, ct), ct));
+        shared.MapGet("/ratings", (string name, MediaType? type, ClaimsPrincipal p, SocialService s, TrackingService t, AppDbContext db, CancellationToken ct) =>
+            Shared(name, p, s, ProfilePart.Ratings, async (o, _) => ViewerWatched.MarkAsync(db, p.OptionalUserId(), o.Id, (await t.GetRatingsAsync(o.Id, type, ct)).ToList(), ct), ct));
         shared.MapGet("/favorites", (string name, ClaimsPrincipal p, SocialService s, TrackingService t, CancellationToken ct) =>
             Shared(name, p, s, ProfilePart.Favorites, (o, _) => t.GetFavoritesAsync(o.Id, ct), ct));
         shared.MapGet("/watchlist", (string name, ClaimsPrincipal p, SocialService s, TrackingService t, CancellationToken ct) =>
@@ -946,19 +946,20 @@ public static class ApiEndpoints
             Shared(name, p, s, ProfilePart.People, (o, _) => people.FollowedAsync(o.Id, ct), ct));
         shared.MapGet("/review/periods", (string name, ClaimsPrincipal p, SocialService s, ReviewService r, UserDataCache c, CancellationToken ct) =>
             Shared(name, p, s, ProfilePart.Stats, (o, _) => c.GetAsync(o.Id, $"periods:{o.TimeZone}", () => r.GetPeriodsAsync(o.Id, o.TimeZone, ct), ct), ct));
-        Task<IResult> SharedReview(string name, int year, int? month, ReviewNew? mode, string? type, ClaimsPrincipal p, SocialService s, ReviewService r, UserDataCache c, CancellationToken ct) =>
+        Task<IResult> SharedReview(string name, int year, int? month, ReviewNew? mode, string? type, ClaimsPrincipal p, SocialService s, ReviewService r, UserDataCache c, AppDbContext db, CancellationToken ct) =>
             Shared(name, p, s, ProfilePart.Stats, async (o, sources) =>
             {
                 var review = await c.GetAsync(o.Id, $"review:{year}:{(month is { } m ? $"{m}:" : "")}{o.TimeZone}:{mode ?? ReviewNew.All}:{MediaFilter.Key(MediaFilter.Parse(type))}",
                     () => r.BuildAsync(o.Id, year, month, o.TimeZone, ct, mode ?? ReviewNew.All, MediaFilter.Parse(type)), ct);
+                review = await ViewerWatched.MarkAsync(db, p.OptionalUserId(), o.Id, review, ct);   // per viewer: after the cache
                 return sources ? review : review with { Sources = [],
                     FirstPlay = review.FirstPlay is { } f ? SocialService.Unsourced(f) : null,
                     LastPlay = review.LastPlay is { } l ? SocialService.Unsourced(l) : null };
             }, ct);
-        shared.MapGet("/review/{year:int}", (string name, int year, [FromQuery(Name = "new")] ReviewNew? mode, string? type, ClaimsPrincipal p, SocialService s, ReviewService r, UserDataCache c, CancellationToken ct) =>
-            SharedReview(name, year, null, mode, type, p, s, r, c, ct));
-        shared.MapGet("/review/{year:int}/{month:int}", (string name, int year, int month, [FromQuery(Name = "new")] ReviewNew? mode, string? type, ClaimsPrincipal p, SocialService s, ReviewService r, UserDataCache c, CancellationToken ct) =>
-            SharedReview(name, year, month, mode, type, p, s, r, c, ct));
+        shared.MapGet("/review/{year:int}", (string name, int year, [FromQuery(Name = "new")] ReviewNew? mode, string? type, ClaimsPrincipal p, SocialService s, ReviewService r, UserDataCache c, AppDbContext db, CancellationToken ct) =>
+            SharedReview(name, year, null, mode, type, p, s, r, c, db, ct));
+        shared.MapGet("/review/{year:int}/{month:int}", (string name, int year, int month, [FromQuery(Name = "new")] ReviewNew? mode, string? type, ClaimsPrincipal p, SocialService s, ReviewService r, UserDataCache c, AppDbContext db, CancellationToken ct) =>
+            SharedReview(name, year, month, mode, type, p, s, r, c, db, ct));
 
         var g = app.MapGroup("/api/social").RequireAuthorization();
         g.MapGet("/feed", (int? take, ClaimsPrincipal p, SocialService s, CancellationToken ct) => s.FeedAsync(p.UserId(), take ?? 40, ct));

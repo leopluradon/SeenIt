@@ -134,7 +134,7 @@ public record UserPrefs(
     IReadOnlyDictionary<ProfilePart, ProfileVisibility>? PartVisibility = null,
     bool PrivateNotes = true,                        // false: no private-note box on movie and show pages (notes are kept)
     IReadOnlyList<string>? HiddenScores = null,      // "source/kind" pairs turned off, e.g. "imdb/episode", "friends/season"
-    ScoreSpoilers ScoreSpoilers = ScoreSpoilers.Off,
+    ScoreSpoilers ScoreSpoilers = ScoreSpoilers.Unwatched,
     string PosterScoreMovies = "tmdb",               // the score on movie posters: tmdb, imdb, an MDBList source, or none
     string PosterScoreShows = "tmdb",
     bool HideGuestStars = false,                     // spoilers: guest stars of episodes you haven't watched
@@ -973,7 +973,8 @@ public record ToRateItem(string Kind, MediaType Type, int TmdbId, int? SeasonNum
     WatchSource Source = WatchSource.Manual);   // where the last play came from: Jellyfin & co. get a "Rate it?" prompt
 /// <summary>"Not this one" on a To rate card (or undoing that).</summary>
 public record ToRateSkip(MediaType Type, int TmdbId, int? SeasonNumber = null, int? EpisodeNumber = null);
-public record RatingEntry(MediaType Type, int TmdbId, string Title, int? SeasonNumber, int? EpisodeNumber, string? PosterPath, double Rating, DateTimeOffset RatedAt);
+public record RatingEntry(MediaType Type, int TmdbId, string Title, int? SeasonNumber, int? EpisodeNumber, string? PosterPath, double Rating, DateTimeOffset RatedAt,
+    bool? YouWatched = null);   // someone else's rating: whether the viewer has seen it (their rating can be a spoiler); null on your own
 
 public record ShowProgressDto(
     int ShowTmdbId,
@@ -1368,7 +1369,8 @@ public record ReviewItem(
     long Minutes,
     double? Rating,
     string? Detail,
-    bool New = false);   // your first-ever play of it is in this period
+    bool New = false,    // your first-ever play of it is in this period
+    bool? YouWatched = null);   // someone else's review: whether the viewer has seen it (for spoiler-tagging their rating)
 
 public record ReviewPerson(int Id, string Name, string? ProfilePath, int Titles, int Plays);
 

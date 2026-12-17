@@ -89,6 +89,7 @@ public class SocialService(AppDbContext db, TrackingService tracking, ListServic
         if (!See(ProfilePart.Sources)) recent = recent.Select(Unsourced).ToList();
         if (watchingNow is not null && !See(ProfilePart.WatchingApp)) watchingNow = Unsourced(watchingNow);
         var topRated = See(ProfilePart.Ratings) ? await tracking.TopRatedAsync(owner.Id, 18, ct) : [];
+        if (!isMe) topRated = await ViewerWatched.MarkAsync(db, viewer, owner.Id, [.. topRated], ct);
 
         return new ProfileDto(card, owner.CreatedAt, isMe, owner.Visibility, true, followers, followingCount,
             watchingNow,

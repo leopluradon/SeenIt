@@ -204,7 +204,7 @@ else if (r is not null)
                     @foreach (var m in showAllMovies ? allMovies : topMovies)
                     {
                         <PosterCard Media="@(new MediaSummary(MediaType.Movie, m.TmdbId, m.Title, null, m.PosterPath, null, null, null))"
-                                    Badge="@(m.Rating is { } mr ? Fmt.RatingBadge(mr) : null)" ShowScore="false"
+                                    Badge="@(m.Rating is { } mr ? Fmt.RatingBadge(mr) : null)" BadgeSeen="m.YouWatched" ShowScore="false"
                                     Sub="@(m.Plays > 1 ? $"{m.Detail} · {m.Plays}×" : m.Detail)" @key="m.TmdbId" />
                     }
                 </div>
@@ -233,7 +233,7 @@ else if (r is not null)
                 <div class="poster-scroller">
                     @foreach (var h in r.HighestRated)
                     {
-                        <PosterCard Media="@(new MediaSummary(h.Type, h.TmdbId, h.Title, null, h.PosterPath, null, null, null))" Badge="@(h.Rating is { } hr ? Fmt.RatingBadge(hr) : null)" ShowScore="false" @key="(h.Type, h.TmdbId)" />
+                        <PosterCard Media="@(new MediaSummary(h.Type, h.TmdbId, h.Title, null, h.PosterPath, null, null, null))" Badge="@(h.Rating is { } hr ? Fmt.RatingBadge(hr) : null)" BadgeSeen="h.YouWatched" ShowScore="false" @key="(h.Type, h.TmdbId)" />
                     }
                 </div>
             </section>
