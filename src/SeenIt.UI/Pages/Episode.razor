@@ -46,9 +46,9 @@ else if (e is not null)
                 @if (e.Plays is { } plays)
                 {
                     <span class="watch-btns">
-                        <button type="button" class="btn @(plays.Count > 0 ? "btn-watched" : "btn-primary")" disabled="@(busy || !aired)" @onclick="QuickWatch"><Icon Name="check" Size="18" /> @(plays.Count switch { 0 => "Mark watched", 1 => "Watched · watch again", var n => $"Watched {n}× · watch again" })</button>
+                        <button type="button" class="btn @(plays.Count > 0 ? "btn-watched" : "btn-primary")" disabled="@busy" @onclick="QuickWatch"><Icon Name="check" Size="18" /> @(plays.Count switch { 0 => "Mark watched", 1 => "Watched · watch again", var n => $"Watched {n}× · watch again" })</button>
                         @* Another day: straight to the date picker ("up to here" and unwatching are in ⋯). *@
-                        <WhenButton Class="@(plays.Count > 0 ? "btn-watched" : "btn-primary")" What="@Fmt.Ep(e.SeasonNumber, e.EpisodeNumber)" Disabled="@(busy || !aired)" OnClick="() => { through = false; askWhen = true; watchOpen = true; }" />
+                        <WhenButton Class="@(plays.Count > 0 ? "btn-watched" : "btn-primary")" What="@Fmt.Ep(e.SeasonNumber, e.EpisodeNumber)" Disabled="busy" OnClick="() => { through = false; askWhen = true; watchOpen = true; }" />
                     </span>
                     <div class="hero-rate"><span>Rate</span><RatingPicker Compact="true" Value="e.Rating" ValueChanged="Rate" /></div>
                     <button class="btn" @onclick="() => recommendOpen = true" title="Recommend the show to friends"><Icon Name="send" Size="18" /> Recommend</button>

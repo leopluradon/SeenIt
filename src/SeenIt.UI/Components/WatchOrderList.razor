@@ -26,10 +26,10 @@
                                 <span class="ep-name"><Spoiler Watched="e.Watched">@(e.Name ?? "Episode")</Spoiler></span>
                                 <span class="muted small">@(e.SeasonNumber == 0 ? $"Special {e.EpisodeNumber}" : Fmt.Ep(e.SeasonNumber, e.EpisodeNumber))@(e.AirDate is { } a ? " · " + a.ToString(Fmt.DateLong) : "")@(e.Runtime is > 0 ? " · " + Fmt.Runtime(e.Runtime) : "")@(e.IsNext ? " · up next" : "")</span>
                             </a>
-                            @if (!e.Watched && aired)
+                            @if (!e.Watched)
                             {
                                 <div class="order-actions">
-                                    @if (e.Position > 1) { <button class="btn btn-sm btn-ghost" disabled="@busy" @onclick="() => Open(e, true)" title="Mark everything up to here watched">Up to here</button> }
+                                    @if (e.Position > 1 && aired) { <button class="btn btn-sm btn-ghost" disabled="@busy" @onclick="() => Open(e, true)" title="Mark everything up to here watched">Up to here</button> }
                                     <WhenButton Small="true" Disabled="busy" What="@Label(e)" OnClick="() => Open(e, false, true)" />
                                     <button class="btn btn-sm" disabled="@busy" @onclick="() => Open(e, false)" title="Mark watched" aria-label="@($"Mark {Label(e)} watched")">
                                         <Icon Name="check" Size="14" />

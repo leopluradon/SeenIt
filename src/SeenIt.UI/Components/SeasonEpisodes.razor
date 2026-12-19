@@ -25,9 +25,10 @@
             {
                 var current = e.SeasonNumber == CurrentSeason && e.EpisodeNumber == CurrentEpisode;
                 var aired = e.AirDate is { } d && d <= DateOnly.FromDateTime(DateTime.Today);
-                var actions = CanWatch && e.Plays == 0 && aired;
+                var actions = CanWatch && e.Plays == 0;   // not aired yet can still be marked, just not "up to here"
+                var through = aired && Fmt.CanThrough(e.SeasonNumber, e.EpisodeNumber);
                 <li @key="(e.SeasonNumber, e.EpisodeNumber)" class="ep-item" data-ctx="@Menu.Episode(ShowId, e.SeasonNumber, e.EpisodeNumber, ShowName, e.Name, ShowPoster)">
-                    <a class="ep-row @(current ? "current" : "") @(e.Plays > 0 ? "watched" : "") @(aired ? "" : "unaired") @(actions ? (Fmt.CanThrough(e.SeasonNumber, e.EpisodeNumber) ? "has-actions" : "has-action") : "")"
+                    <a class="ep-row @(current ? "current" : "") @(e.Plays > 0 ? "watched" : "") @(aired ? "" : "unaired") @(actions ? (through ? "has-actions" : "has-action") : "")"
                        href="@Fmt.EpisodeHref(ShowId, e.SeasonNumber, e.EpisodeNumber)" aria-current="@(current ? "page" : null)">
                         <span class="ep-num">@e.EpisodeNumber</span>
                         <span class="ep-main">
@@ -35,13 +36,13 @@
                             <span class="muted small">@(e.AirDate?.ToString(Fmt.DateLong) ?? "TBA")@(e.Runtime is > 0 ? " · " + Fmt.Runtime(e.Runtime) : "")</span>
                         </span>
                         @if (e.Plays > 0) { <span class="ep-check" title="@($"Watched{(e.Plays > 1 ? $" {e.Plays}×" : "")}")"><Icon Name="check" Size="16" /></span> }
-                        else if (!aired) { <span class="pill pill-sm">Upcoming</span> }
+                        else if (!aired && !actions) { <span class="pill pill-sm">Upcoming</span> }
                     </a>
                     @if (actions)
                     {
                         @* Over the row's right edge (not inside the link, so a tap doesn't also open the episode). *@
                         <div class="ep-actions">
-                            @if (Fmt.CanThrough(e.SeasonNumber, e.EpisodeNumber)) { <button class="btn btn-sm btn-ghost" disabled="@busy" @onclick="() => Open(e, true)" title="Mark everything up to here watched">Up to here</button> }
+                            @if (through) { <button class="btn btn-sm btn-ghost" disabled="@busy" @onclick="() => Open(e, true)" title="Mark everything up to here watched">Up to here</button> }
                             <WhenButton Small="true" Disabled="busy" What="@Fmt.Ep(e.SeasonNumber, e.EpisodeNumber)" OnClick="() => Open(e, false, true)" />
                             <button class="btn btn-sm" disabled="@busy" @onclick="() => Open(e, false)" title="Mark watched" aria-label="@($"Mark {Fmt.Ep(e.SeasonNumber, e.EpisodeNumber)} watched")"><Icon Name="check" Size="14" /></button>
                         </div>

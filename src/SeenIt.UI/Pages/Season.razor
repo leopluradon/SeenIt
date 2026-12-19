@@ -116,15 +116,13 @@ else if (season is not null)
                                 <button class="btn btn-sm btn-watched" disabled="@busy" @onclick="() => Open(e, false)" title="Watch again"><Icon Name="check" Size="14" /> @(e.Plays > 1 ? $"{e.Plays} plays" : "Watched")</button>
                                 <button class="btn btn-sm btn-ghost" disabled="@busy" @onclick="() => Unwatch(e)" aria-label="Remove plays"><Icon Name="x" Size="14" /></button>
                             }
-                            else if (aired)
-                            {
-                                <button class="btn btn-sm" disabled="@busy" @onclick="() => Open(e, false)"><Icon Name="check" Size="14" /> Mark watched</button>
-                                <WhenButton Small="true" Disabled="busy" What="@Fmt.Ep(e.SeasonNumber, e.EpisodeNumber)" OnClick="() => Open(e, false, true)" />
-                                @if (CanThrough(e)) { <button class="btn btn-sm btn-ghost" disabled="@busy" @onclick="() => Open(e, true)" title="Mark everything up to here watched">Up to here</button> }
-                            }
                             else
                             {
-                                <span class="pill">Not aired yet</span>
+                                @* Not out yet can still be marked (a screener, an early release): just not "up to here". *@
+                                @if (!aired) { <span class="pill">Not aired yet</span> }
+                                <button class="btn btn-sm" disabled="@busy" @onclick="() => Open(e, false)"><Icon Name="check" Size="14" /> Mark watched</button>
+                                <WhenButton Small="true" Disabled="busy" What="@Fmt.Ep(e.SeasonNumber, e.EpisodeNumber)" OnClick="() => Open(e, false, true)" />
+                                @if (aired && CanThrough(e)) { <button class="btn btn-sm btn-ghost" disabled="@busy" @onclick="() => Open(e, true)" title="Mark everything up to here watched">Up to here</button> }
                             }
                             <RatingPicker Value="e.Rating" ValueChanged="v => Rate(e, v)" Compact="true" />
                         </div>
