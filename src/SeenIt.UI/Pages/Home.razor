@@ -45,7 +45,7 @@
                     @if (now is not null)
                     {
                         <section class="row-section">
-                            <NowWatchingCard Item="now" OnCancel="CancelCheckIn" />
+                            <NowWatchingCard Item="now" OnCancel="CancelCheckIn" OnSeek="SeekCheckIn" />
                         </section>
                     }
                     break;
@@ -564,6 +564,20 @@
             nowCastLoaded = true;
         }
         static async Task Try(Func<Task> load) { try { await load(); } catch { } }
+    }
+
+    /// <summary>Dragged your check-in's bar: it moves to that many minutes in (and ends that much sooner or later).</summary>
+    private async Task SeekCheckIn(int minutes)
+    {
+        try
+        {
+            if (await Api.MoveCheckInAsync(minutes) is { } moved)
+            {
+                now = moved;
+                Toasts.Show($"Moved to {(minutes == 0 ? "the start" : Fmt.Runtime(minutes) + " in")} · added to history at {moved.EndsAt.ToLocalTime().ToString(Fmt.TimeOnly)}");
+            }
+        }
+        catch (Exception ex) { Toasts.Error(ex); }
     }
 
     private async Task CancelCheckIn()

@@ -33,24 +33,15 @@ public class CheckInService(AppDbContext db, CatalogService catalog, TrackingSer
     public async Task<NowWatchingDto> StartAsync(Guid userId, CheckInRequest req, WatchSource source, DateTimeOffset? endsAt, CancellationToken ct,
         DateTimeOffset? startedAt = null)
     {
-        int runtime;
-        switch (req.Type)
-        {
-            case MediaType.Movie:
-                var movie = await catalog.EnsureMovieAsync(req.TmdbId, ct) ?? throw new TrackingException("Movie not found.");
-                runtime = movie.Runtime is > 0 ? movie.Runtime.Value : 120;
-                break;
-            case MediaType.Episode when req.SeasonNumber is { } s && req.EpisodeNumber is { } e:
-                var show = await catalog.EnsureShowAsync(req.TmdbId, ct) ?? throw new TrackingException("Show not found.");
-                var ep = await db.Episodes.AsNoTracking().FirstOrDefaultAsync(x => x.ShowTmdbId == req.TmdbId && x.SeasonNumber == s && x.EpisodeNumber == e, ct)
-                         ?? throw new TrackingException($"S{s:00}E{e:00} isn't an episode of this show.");
-                runtime = ep.Runtime is > 0 ? ep.Runtime.Value : show.EpisodeRuntime is > 0 ? show.EpisodeRuntime.Value : 45;
-                break;
-            default:
-                throw new TrackingException("Check in to a movie or an episode.");
-        }
-
+        var runtime = await RuntimeAsync(req, ct);
         var now = DateTimeOffset.UtcNow;
+        // Already partway through (checking in by hand): started that long ago, ends that much sooner.
+        if (startedAt is null && endsAt is null && req.Minutes is > 0 and var watched)
+        {
+            var into = Math.Min(watched, Math.Max(0, runtime - 1));
+            startedAt = now.AddMinutes(-into);
+            endsAt = now.AddMinutes(runtime - into);
+        }
         void Apply(CheckIn row)
         {
             var same = row.Type == req.Type && row.TmdbId == req.TmdbId && row.SeasonNumber == req.SeasonNumber && row.EpisodeNumber == req.EpisodeNumber && IsLive(row);
@@ -82,6 +73,45 @@ public class CheckInService(AppDbContext db, CatalogService catalog, TrackingSer
         }
         if (row is null) db.CheckIns.Add(row = new CheckIn { UserId = userId });   // in-memory tests
         Apply(row);
+        await db.SaveChangesAsync(ct);
+        await live.NotifyWithFollowersAsync(db, userId, ct);
+        return (await ToDtosAsync([row], ct))[0];
+    }
+
+    /// <summary>How long a check-in to this lasts: the movie's or episode's runtime (a typical length if unknown).</summary>
+    public async Task<int> RuntimeAsync(CheckInRequest req, CancellationToken ct)
+    {
+        int runtime;
+        switch (req.Type)
+        {
+            case MediaType.Movie:
+                var movie = await catalog.EnsureMovieAsync(req.TmdbId, ct) ?? throw new TrackingException("Movie not found.");
+                runtime = movie.Runtime is > 0 ? movie.Runtime.Value : 120;
+                break;
+            case MediaType.Episode when req.SeasonNumber is { } s && req.EpisodeNumber is { } e:
+                var show = await catalog.EnsureShowAsync(req.TmdbId, ct) ?? throw new TrackingException("Show not found.");
+                var ep = await db.Episodes.AsNoTracking().FirstOrDefaultAsync(x => x.ShowTmdbId == req.TmdbId && x.SeasonNumber == s && x.EpisodeNumber == e, ct)
+                         ?? throw new TrackingException($"S{s:00}E{e:00} isn't an episode of this show.");
+                runtime = ep.Runtime is > 0 ? ep.Runtime.Value : show.EpisodeRuntime is > 0 ? show.EpisodeRuntime.Value : 45;
+                break;
+            default:
+                throw new TrackingException("Check in to a movie or an episode.");
+        }
+        return runtime;
+    }
+
+    /// <summary>Moves your check-in to this many minutes in (it was started earlier or later than you checked in),
+    /// keeping its length. Only one you made by hand: a media server reports its own position.</summary>
+    public async Task<NowWatchingDto?> MoveAsync(Guid userId, int minutes, CancellationToken ct)
+    {
+        var row = await db.CheckIns.FirstOrDefaultAsync(x => x.UserId == userId, ct);
+        if (row is null || row.Source != WatchSource.Manual || !IsLive(row)) return null;
+        var now = DateTimeOffset.UtcNow;
+        var length = row.EndsAt - row.StartedAt;
+        var into = TimeSpan.FromMinutes(Math.Clamp(minutes, 0, Math.Max(0, (int)length.TotalMinutes - 1)));
+        row.StartedAt = now - into;
+        row.EndsAt = row.StartedAt + length;
+        row.LastPingAt = now;
         await db.SaveChangesAsync(ct);
         await live.NotifyWithFollowersAsync(db, userId, ct);
         return (await ToDtosAsync([row], ct))[0];

@@ -1,0 +1,67 @@
+@* "Check in, but I've already watched 30 minutes": drag to where you are, and it's added to your history when the
+   rest of it would be over. *@
+@inject ApiClient Api
+@inject Toasts Toasts
+<Modal Open="Open" OpenChanged="OpenChanged" Title="@($"Check in to {What}")">
+    <div class="stack">
+        @if (runtime is not { } total)
+        {
+            <Spinner />
+        }
+        else
+        {
+            <label class="checkin-seek">
+                <span>Already watched <b>@(minutes == 0 ? "nothing yet" : Fmt.Runtime(minutes))</b> of @Fmt.Runtime(total)</span>
+                <input type="range" min="0" max="@(total - 1)" step="1" value="@minutes" aria-label="Minutes already watched"
+                       @oninput="e => minutes = int.TryParse(e.Value?.ToString(), out var v) ? v : 0" />
+            </label>
+            <div class="chips">
+                @foreach (var m in new[] { 0, 5, 10, 15, 30, 45, 60, 90 }.Where(m => m < total))
+                {
+                    <button type="button" class="chip @(minutes == m ? "on" : "")" @onclick="() => minutes = m">@(m == 0 ? "Start" : Fmt.Runtime(m))</button>
+                }
+            </div>
+            <p class="muted small">@Fmt.Runtime(total - minutes) left · added to your history at @DateTimeOffset.Now.AddMinutes(total - minutes).ToString(Fmt.TimeOnly)</p>
+            <button type="button" class="btn btn-primary btn-block" disabled="@busy" @onclick="CheckIn"><Icon Name="radio" Size="16" /> Check in</button>
+        }
+    </div>
+</Modal>
+@code {
+    [Parameter] public bool Open { get; set; }
+    [Parameter] public EventCallback<bool> OpenChanged { get; set; }
+    [Parameter] public CheckInRequest? Request { get; set; }
+    [Parameter] public string What { get; set; } = "this";
+    [Parameter] public EventCallback<NowWatchingDto> OnCheckedIn { get; set; }
+    private int? runtime;
+    private int minutes;
+    private bool busy;
+    private CheckInRequest? loaded;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (!Open || Request is null || Request == loaded) return;
+        loaded = Request;
+        (runtime, minutes) = (null, 0);
+        try { runtime = (await Api.CheckInRuntimeAsync(Request))?.Minutes ?? 60; }
+        catch (Exception ex) { Toasts.Error(ex); runtime = 60; }
+    }
+
+    private async Task CheckIn()
+    {
+        if (Request is null) return;
+        busy = true;
+        try
+        {
+            var now = await Api.StartCheckInAsync(Request with { Minutes = minutes > 0 ? minutes : null });
+            if (now is not null)
+            {
+                Toasts.Show($"Checked in · added to history at {now.EndsAt.ToLocalTime().ToString(Fmt.TimeOnly)}");
+                await OnCheckedIn.InvokeAsync(now);
+            }
+            loaded = null;
+            await OpenChanged.InvokeAsync(false);
+        }
+        catch (Exception ex) { Toasts.Error(ex); }
+        finally { busy = false; }
+    }
+}

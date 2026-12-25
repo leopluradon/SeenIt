@@ -1448,7 +1448,11 @@ public record RegionDto(string Code, string Name);
 
 // ---------- Check-ins ("watching now") ----------
 
-public record CheckInRequest(MediaType Type, int TmdbId, int? SeasonNumber = null, int? EpisodeNumber = null);
+public record CheckInRequest(MediaType Type, int TmdbId, int? SeasonNumber = null, int? EpisodeNumber = null,
+    int? Minutes = null);   // already this far in: "check in, but I've watched 30 minutes"
+/// <summary>Moves your own check-in to this many minutes in (dragging its progress bar).</summary>
+public record CheckInPositionRequest(int Minutes);
+public record CheckInRuntime(int Minutes);
 
 /// <summary>Type is Movie or Episode. Manual check-ins are recorded as a play when EndsAt passes; Jellyfin ones on stop.</summary>
 public record NowWatchingDto(

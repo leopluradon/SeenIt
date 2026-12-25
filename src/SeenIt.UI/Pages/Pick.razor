@@ -126,7 +126,8 @@ else if (pick is { } p)
                     <button class="btn btn-primary" disabled="@busy" @onclick="Roll"><Icon Name="shuffle" Size="16" /> Re-roll</button>
                     <CheckInButton Request="@(m.Type == MediaType.Movie ? new CheckInRequest(MediaType.Movie, m.TmdbId)
                                               : p.NextEpisode is { } ne ? new CheckInRequest(MediaType.Episode, m.TmdbId, ne.SeasonNumber, ne.EpisodeNumber)
-                                              : new CheckInRequest(MediaType.Movie, m.TmdbId))" />
+                                              : new CheckInRequest(MediaType.Movie, m.TmdbId))"
+                                  What="@(m.Type == MediaType.Show && p.NextEpisode is { } we ? $"{m.Title} {Fmt.Ep(we.SeasonNumber, we.EpisodeNumber)}" : m.Title)" />
                     <a class="btn btn-ghost" href="@Fmt.Href(m.Type, m.TmdbId)">Details</a>
                 </div>
                 <p class="muted tiny">Picked from @p.Candidates title@(p.Candidates == 1 ? "" : "s")@(streaming ? " (only ones streaming now count)" : "").</p>

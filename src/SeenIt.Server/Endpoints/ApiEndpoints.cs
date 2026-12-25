@@ -434,6 +434,10 @@ public static class ApiEndpoints
             await a.LogAsync(p, ActivityKind.CheckIn, req.Type, req.TmdbId, req.SeasonNumber, req.EpisodeNumber, undo: new UndoData());
             return now;
         });
+        g.MapGet("/checkin/runtime", async (MediaType type, int tmdbId, int? season, int? episode, CheckInService c, CancellationToken ct) =>
+            new CheckInRuntime(await c.RuntimeAsync(new CheckInRequest(type, tmdbId, season, episode), ct)));
+        g.MapPut("/checkin/position", async (CheckInPositionRequest req, ClaimsPrincipal p, CheckInService c, CancellationToken ct) =>
+            await c.MoveAsync(p.UserId(), req.Minutes, ct) is { } now ? Results.Ok(now) : Results.NotFound());
         g.MapDelete("/checkin", async (ClaimsPrincipal p, CheckInService c, ActivityService a, CancellationToken ct) =>
         {
             if (await c.CancelAsync(p.UserId(), ct)) await a.LogAsync(p, ActivityKind.CheckInCancel);

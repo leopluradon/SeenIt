@@ -250,6 +250,9 @@ public class ApiClient(HttpClient http, TokenManager tokens, IOfflineStore offli
     public Task<NowWatchingDto?> CheckInAsync() => SendAsync<NowWatchingDto>(HttpMethod.Get, "api/checkin");
     public Task<NowWatchingDto?> StartCheckInAsync(CheckInRequest r) => SendAsync<NowWatchingDto>(HttpMethod.Post, "api/checkin", r);
     public Task CancelCheckInAsync() => SendAsync(HttpMethod.Delete, "api/checkin");
+    public Task<CheckInRuntime?> CheckInRuntimeAsync(CheckInRequest r) => SendAsync<CheckInRuntime>(HttpMethod.Get,
+        $"api/checkin/runtime?type={r.Type}&tmdbId={r.TmdbId}{(r.SeasonNumber is { } s ? $"&season={s}" : "")}{(r.EpisodeNumber is { } e ? $"&episode={e}" : "")}");
+    public Task<NowWatchingDto?> MoveCheckInAsync(int minutes) => SendAsync<NowWatchingDto>(HttpMethod.Put, "api/checkin/position", new CheckInPositionRequest(minutes));
 
     public Task<WatchProvidersDto> ProvidersAsync(MediaType type, int id) => GetAsync<WatchProvidersDto>($"api/catalog/providers/{type}/{id}?region={DeviceRegion}");
     public Task<List<RegionDto>> RegionsAsync() => GetAsync<List<RegionDto>>("api/catalog/regions");

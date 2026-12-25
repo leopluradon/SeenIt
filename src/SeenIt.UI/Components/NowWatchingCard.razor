@@ -10,8 +10,20 @@
             <div class="small">@Fmt.Ep(Item.SeasonNumber, Item.EpisodeNumber)@if (Item.EpisodeTitle is not null) { <span class="dot-sep"></span><Spoiler Watched="Item.YouWatched ?? false">@Item.EpisodeTitle</Spoiler> }</div>
         }
         <div class="inline">
-            <ProgressBar Value="@((int)Elapsed.TotalMinutes)" Max="@((int)Math.Max(1, (Item.EndsAt - Item.StartedAt).TotalMinutes))" />
-            <span class="muted small nowrap">@Left</span>
+            @if (CanSeek)
+            {
+                @* Your own check-in: drag the bar to where you really are. *@
+                <span class="now-seek-wrap" title="Drag to where you are">
+                    <input type="range" class="now-seek" min="0" max="@(Length - 1)" step="1" value="@Position" aria-label="How far in you are, in minutes"
+                           @oninput="e => seeking = int.TryParse(e.Value?.ToString(), out var v) ? v : null" @onchange="Seek" />
+                    <ProgressBar Value="@Position" Max="@Length" />
+                </span>
+            }
+            else
+            {
+                <ProgressBar Value="@((int)Elapsed.TotalMinutes)" Max="@Length" />
+            }
+            <span class="muted small nowrap">@(seeking is { } at ? (at == 0 ? "at the start" : $"{Fmt.Runtime(at)} in") : Left)</span>
         </div>
         @if (Ends is { } ends) { <div class="muted small">@ends</div> }
     </div>
@@ -27,7 +39,21 @@
     /// <summary>Their username, so their name links to their profile.</summary>
     [Parameter] public string? WhoUser { get; set; }
     [Parameter] public EventCallback OnCancel { get; set; }
+    /// <summary>Your own check-in made by hand: dragging the bar moves it to that many minutes in.</summary>
+    [Parameter] public EventCallback<int> OnSeek { get; set; }
     private Timer? timer;
+    private int? seeking;
+
+    private bool CanSeek => OnSeek.HasDelegate && Item.Source == WatchSource.Manual && Item.PausedAt is null;
+    private int Length => (int)Math.Max(1, (Item.EndsAt - Item.StartedAt).TotalMinutes);
+    private int Position => seeking ?? Math.Clamp((int)Elapsed.TotalMinutes, 0, Length);
+
+    private async Task Seek(ChangeEventArgs e)
+    {
+        if (!int.TryParse(e.Value?.ToString(), out var minutes)) return;
+        await OnSeek.InvokeAsync(minutes);
+        seeking = null;
+    }
 
     private string Href => Item.Type == MediaType.Movie ? Fmt.Href(MediaType.Movie, Item.TmdbId) : Fmt.EpisodeHref(Item.TmdbId, Item.SeasonNumber, Item.EpisodeNumber);
     /// <summary>The moment progress is measured at: now, or when the player was paused (it holds there).</summary>

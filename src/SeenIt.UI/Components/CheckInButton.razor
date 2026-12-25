@@ -1,14 +1,21 @@
 @* "Check in": marks this as what you're watching now; it's added to your history when it finishes. *@
 @inject ApiClient Api
 @inject Toasts Toasts
-<button class="btn @Class" @onclick="CheckIn" disabled="@busy" title="Show friends you're watching this; it's added to your history when it finishes">
-    <Icon Name="radio" Size="16" /> Check in
-</button>
+<span class="watch-btns">
+    <button class="btn @Class" @onclick="CheckIn" disabled="@busy" title="Show friends you're watching this; it's added to your history when it finishes">
+        <Icon Name="radio" Size="16" /> Check in
+    </button>
+    <button type="button" class="btn @Class when-btn" disabled="@busy" @onclick="() => partway = true"
+            title="Already partway through? Check in from where you are" aria-label="Check in partway through"><Icon Name="clock" Size="16" /></button>
+</span>
+<CheckInDialog Open="partway" OpenChanged="o => partway = o" Request="Request" What="@(What ?? "this")" OnCheckedIn="OnCheckedIn" />
 @code {
     [Parameter, EditorRequired] public CheckInRequest Request { get; set; } = default!;
     [Parameter] public string? Class { get; set; }
+    /// <summary>What it is, for the partway dialog's title.</summary>
+    [Parameter] public string? What { get; set; }
     [Parameter] public EventCallback<NowWatchingDto> OnCheckedIn { get; set; }
-    private bool busy;
+    private bool busy, partway;
 
     private async Task CheckIn()
     {

@@ -49,6 +49,7 @@
 <WatchDialog Open="pickDate" OpenChanged="o => pickDate = o" AskWhen="true" Bulk="dialogBulk" What="@dialogWhat" ReleaseDate="dialogRelease" OnPick="Watch" />
 <WatchDialog Open="pickThrough" OpenChanged="o => pickThrough = o" Through="true" What="@dialogWhat" ReleaseDate="dialogRelease"
              ScopeSeason="@(acted is { S: > 1, E: > 1 } a ? a.S : null)" ThroughNote="@(acted?.S == 0 ? " (specials only)" : ", in season order")" OnPick="WatchThrough" />
+<CheckInDialog Open="checkInOpen" OpenChanged="o => checkInOpen = o" Request="checkInRequest" What="@dialogWhat" OnCheckedIn="_ => CtxMenu.RaiseChangedAsync()" />
 <EditPlayDialog Play="editPlay" PlayChanged="p => editPlay = p" What="@dialogWhat" ReleaseDate="dialogRelease" OnSaved="CtxMenu.RaiseChangedAsync" />
 @if (acted is { Kind: MenuKind.Title } d)
 {
@@ -281,7 +282,12 @@
         @if (!isShow || s?.NextEpisode is not null)
         {
             var label = isShow && s?.NextEpisode is { } cn ? $"Check in to {Fmt.Ep(cn.SeasonNumber, cn.EpisodeNumber)}" : "Check in";
-            <button type="button" class="ctx-item" role="menuitem" @onclick="() => CheckIn(t)"><Icon Name="radio" Size="16" /> <span>@label</span><span class="ctx-hint">watching now</span></button>
+            <div class="ctx-split">
+                <button type="button" class="ctx-item" role="menuitem" @onclick="() => CheckIn(t)"><Icon Name="radio" Size="16" /> <span>@label</span><span class="ctx-hint">watching now</span></button>
+                @* Already some way in: drag to where you are. *@
+                <button type="button" class="ctx-side" role="menuitem" @onclick="() => CheckInPartway(t)" title="Already partway through? Check in from where you are"
+                        aria-label="Check in partway through"><Icon Name="clock" Size="16" /></button>
+            </div>
         }
 
         @if (t.Kind == MenuKind.Title)
@@ -524,17 +530,31 @@
         return ($"Removed a play of {Name(t)}", () => Api.RestorePlaysAsync(removed.Plays));
     });
 
+    private CheckInRequest CheckInFor(MenuTarget t) => t.Kind switch
+    {
+        MenuKind.Episode => new CheckInRequest(MediaType.Episode, t.Id, t.S, t.E),
+        _ when t.Type == MediaType.Show && status?.NextEpisode is { } n => new CheckInRequest(MediaType.Episode, t.Id, n.SeasonNumber, n.EpisodeNumber),
+        _ => new CheckInRequest(MediaType.Movie, t.Id),
+    };
+
+    private bool checkInOpen;
+    private CheckInRequest? checkInRequest;
+
+    /// <summary>"Check in, but I've already watched 30 minutes": the dialog with a slider.</summary>
+    private void CheckInPartway(MenuTarget t)
+    {
+        checkInRequest = CheckInFor(t);
+        dialogWhat = checkInRequest.Type == MediaType.Episode && t.Kind == MenuKind.Title
+            ? $"{t.Title} {Fmt.Ep(checkInRequest.SeasonNumber, checkInRequest.EpisodeNumber)}" : Name(t);
+        Close();
+        checkInOpen = true;
+    }
+
     private Task CheckIn(MenuTarget t)
     {
-        var st = status;
+        var req = CheckInFor(t);
         return Do(async () =>
         {
-            var req = t.Kind switch
-            {
-                MenuKind.Episode => new CheckInRequest(MediaType.Episode, t.Id, t.S, t.E),
-                _ when t.Type == MediaType.Show && st?.NextEpisode is { } n => new CheckInRequest(MediaType.Episode, t.Id, n.SeasonNumber, n.EpisodeNumber),
-                _ => new CheckInRequest(MediaType.Movie, t.Id),
-            };
             var now = await Api.StartCheckInAsync(req);
             return (now is null ? "Checked in" : $"Checked in · added to history at {now.EndsAt.ToLocalTime().ToString(Fmt.TimeOnly)}",
                 async () => await Api.CancelCheckInAsync());
