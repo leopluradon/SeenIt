@@ -189,8 +189,11 @@ else if (data is not null)
                              ?? new HistoryDay(day.Key, day.Count(), day.Sum(e => (long)(e.Runtime ?? 0)));
                 @if (!PerShow)
                 {
-                <div class="day-divider">
-                    <h3>@(day.Key is { } dk ? GroupLabel(dk) : "Date unknown")</h3>
+                var folded = collapsed.Contains(FoldKey(day.Key));
+                <div class="day-divider @(folded ? "folded" : "")">
+                    @* Tap the heading to fold this day / month / year away (or open it again). *@
+                    <h3><button type="button" class="day-fold" aria-expanded="@(!folded)" @onclick="() => ToggleFold(day.Key)"
+                                title="@(folded ? "Show these plays" : "Hide these plays")"><Icon Name="@(folded ? "chevron-right" : "chevron-down")" Size="16" /> @(day.Key is { } dk ? GroupLabel(dk) : "Date unknown")</button></h3>
                     <span class="day-line" aria-hidden="true"></span>
                     <span class="day-total" title="@Fmt.HoursTip(totals.Minutes)">@totals.Plays play@(totals.Plays == 1 ? "" : "s")@(totals.Minutes > 0 ? " · " + Fmt.Duration(totals.Minutes) : "")</span>
                     @if (Mine && day.Key is { } sk)
@@ -199,7 +202,7 @@ else if (data is not null)
                     }
                 </div>
                 }
-                @foreach (var h in day)
+                @foreach (var h in day.Take(!PerShow && collapsed.Contains(FoldKey(day.Key)) ? 0 : int.MaxValue))
                 {
                     <div class="history-item @(selecting && selected.Contains(h.Id) ? "picked" : "")" @key="h.Id" data-ctx="@(selecting ? null : Menu.Play(h, Mine && !Friends && h.Type != MediaType.Show))">
                         @if (selecting)
@@ -303,6 +306,10 @@ else if (data is not null)
     private static string? ByKey(HistoryUnit u) => u == HistoryUnit.Day ? null : u.ToString().ToLowerInvariant();
     private DateOnly Bucket(DateOnly d) => Unit switch { HistoryUnit.Month => new(d.Year, d.Month, 1), HistoryUnit.Year => new(d.Year, 1, 1), _ => d };
     private DateOnly NextBucket(DateOnly d) => Unit switch { HistoryUnit.Month => d.AddMonths(1), HistoryUnit.Year => d.AddYears(1), _ => d.AddDays(1) };
+    /// <summary>Day / month / year groups folded away on this page (by heading; kept while you page or filter).</summary>
+    private readonly HashSet<string> collapsed = [];
+    private string FoldKey(DateOnly? key) => $"{Unit}:{key?.ToString("yyyy-MM-dd") ?? "unknown"}";
+    private void ToggleFold(DateOnly? key) { if (!collapsed.Remove(FoldKey(key))) collapsed.Add(FoldKey(key)); }
     private string GroupLabel(DateOnly d) => Unit switch { HistoryUnit.Month => d.ToString("MMMM yyyy"), HistoryUnit.Year => d.Year.ToString(), _ => Fmt.Day(d) };
 
     // Sharing one day / month / year as an image (spoiler-free: no episode titles).
