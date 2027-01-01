@@ -18,6 +18,7 @@ public static class UiServices
         services.AddScoped<SessionState>();
         services.AddScoped<AuthenticationStateProvider>(sp => sp.GetRequiredService<SessionState>());
         services.AddScoped<Toasts>();
+        services.AddScoped<RankState>();
         services.AddScoped<Confirm>();
         services.AddScoped<BadgeScores>();
         services.AddScoped<WatchlistNudge>();
@@ -483,4 +484,15 @@ public sealed class WatchlistNudge
         }
         catch { /* offline or similar: no prompt */ }
     }
+}
+
+/// <summary>Movie ranking's current pair, per ranking, for the app session: opening a movie and coming back shows the
+/// same two again instead of a new pair.</summary>
+public sealed class RankState
+{
+    private readonly Dictionary<string, RankPair> pairs = [];
+    public static string Key(RankScope scope, DateOnly? from, DateOnly? to) => $"{scope}:{from}:{to}";
+    public RankPair? Get(string key) => pairs.GetValueOrDefault(key);
+    public void Set(string key, RankPair? pair) { if (pair is null) pairs.Remove(key); else pairs[key] = pair; }
+    public void Clear() => pairs.Clear();
 }

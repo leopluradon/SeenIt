@@ -4,6 +4,7 @@
 @inject Toasts Toasts
 @inject IJSRuntime Js
 @inject NavigationManager Nav
+@inject RankState Kept
 @implements IAsyncDisposable
 <PageTitle>Movie ranking · SeenIt</PageTitle>
 
@@ -127,7 +128,7 @@ else
             ["from"] = s == RankScope.Range ? f?.ToString("yyyy-MM-dd") : null,
             ["to"] = s == RankScope.Range ? t?.ToString("yyyy-MM-dd") : null,
         }), replace: true);
-        pair = null;
+        pair = Kept.Get(RankState.Key(s, f, t));
         ranking = null;
         await Show(tab);
     }
@@ -152,7 +153,8 @@ else
     protected override async Task OnInitializedAsync()
     {
         ReadAddress();   // runs before OnParametersSet
-        await Load(() => Api.RankPairAsync(scope, from, to)!);
+        pair = Kept.Get(RankState.Key(scope, from, to));   // back from a movie: the same two
+        if (pair is null) await Load(() => Api.RankPairAsync(scope, from, to)!);
     }
 
     protected override async Task OnAfterRenderAsync(bool first)
@@ -183,7 +185,7 @@ else
     private async Task Load(Func<Task<RankPair?>> call)
     {
         busy = true;
-        try { if (await call() is { } next) pair = next; }
+        try { if (await call() is { } next) { pair = next; Kept.Set(RankState.Key(scope, from, to), next); } }
         catch (Exception ex) { Toasts.Error(ex); }
         finally { busy = false; }
     }
@@ -195,7 +197,7 @@ else
     private async Task Reset()
     {
         if (!await Js.InvokeAsync<bool>("confirm", "Delete every vote and start the ranking over?")) return;
-        try { await Api.ResetRankingAsync(); pair = null; ranking = null; await Show("list"); }
+        try { await Api.ResetRankingAsync(); Kept.Clear(); pair = null; ranking = null; await Show("list"); }
         catch (Exception ex) { Toasts.Error(ex); }
     }
 
