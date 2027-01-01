@@ -2359,3 +2359,8 @@ a.yr-month:hover { border-color: var(--accent); color: var(--text); }
 .rank-scope { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: -4px 0 14px; }
 .rank-range { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .rank-range input[type=date] { width: auto; }
+.rank-card { position: relative; display: flex; min-width: 0; }
+.rank-card > .rank-choice { flex: 1; }
+.rank-info { position: absolute; top: 14px; right: 14px; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%;
+    background: rgb(0 0 0 / .6); color: #fff; backdrop-filter: blur(4px); }
+.rank-info:hover, .rank-info:focus-visible { background: var(--accent); color: #fff; outline: none; }

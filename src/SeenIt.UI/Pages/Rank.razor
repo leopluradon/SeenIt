@@ -138,13 +138,16 @@ else
     private bool busy;
     private DotNetObjectReference<Rank>? self;
 
-    private RenderFragment Choice(RankMovie movie, RankMovie other) => @<button type="button" class="rank-choice" disabled="@busy" @onclick="() => Vote(movie, other)"
-            title="@($"{movie.Title} (←/→)")">
-        @if (Img.Poster(movie.PosterPath, "w342") is { } src) { <img src="@src" alt="" /> }
-        else { <span class="poster-fallback"><Icon Name="film" Size="32" /></span> }
-        <span class="rank-title">@movie.Title</span>
-        @if (movie.Year is { } y) { <span class="muted small">@y</span> }
-    </button>;
+    @* The card votes; the ⓘ in its corner (or the ⋯ menu, by long-press / right-click) opens the movie. *@
+    private RenderFragment Choice(RankMovie movie, RankMovie other) => @<div class="rank-card" data-ctx="@Menu.Title(MediaType.Movie, movie.TmdbId, movie.Title, movie.PosterPath)">
+        <button type="button" class="rank-choice" disabled="@busy" @onclick="() => Vote(movie, other)" title="@($"{movie.Title} (←/→)")">
+            @if (Img.Poster(movie.PosterPath, "w342") is { } src) { <img src="@src" alt="" /> }
+            else { <span class="poster-fallback"><Icon Name="film" Size="32" /></span> }
+            <span class="rank-title">@movie.Title</span>
+            @if (movie.Year is { } y) { <span class="muted small">@y</span> }
+        </button>
+        <a class="rank-info" href="@Fmt.Href(MediaType.Movie, movie.TmdbId)" title="@($"Open {movie.Title}")" aria-label="@($"Open {movie.Title}")"><Icon Name="info" Size="16" /></a>
+    </div>;
 
     protected override async Task OnInitializedAsync()
     {
