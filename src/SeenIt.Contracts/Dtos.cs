@@ -1771,10 +1771,13 @@ public record WatchThroughRequest(int SeasonNumber, int? EpisodeNumber, WatchTim
 // ---------- Movie ranking ----------
 
 public record RankMovie(int TmdbId, string Title, int? Year, string? PosterPath);
+/// <summary>Which ranking: every movie you've seen, the ones you've rated, or the ones you watched between two dates.
+/// Votes are shared; each ranks its movies from the votes between them.</summary>
+public enum RankScope { All, Rated, Range }
 /// <summary>Votes so far; Ranked: movies in at least one vote, of Movies (every movie you've seen).</summary>
 public record RankProgress(int Votes, int Ranked, int Movies);
 /// <summary>The next two to choose between (null when you've seen fewer than two movies).</summary>
 public record RankPair(RankMovie? A, RankMovie? B, RankProgress Progress);
 public record RankVoteRequest(int WinnerTmdbId, int LoserTmdbId);
 /// <summary>A place in your ranking: 1 is your favorite. Rank is null for movies not in any vote yet.</summary>
-public record RankEntry(int? Rank, RankMovie Movie, int Wins, int Losses);
+public record RankEntry(int? Rank, RankMovie Movie, int Wins, int Losses, double? Rating = null);

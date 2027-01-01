@@ -340,12 +340,17 @@ public static class ApiEndpoints
 
         g.MapGet("/progress", (ClaimsPrincipal p, TrackingService t, CancellationToken ct) => t.GetProgressAsync(p.UserId(), ct));
         // "To rate" on Home, and waving a suggestion away (or taking that back).
-        // Movie ranking: vote between two movies you've seen; the votes order all of them.
-        g.MapGet("/rank/pair", (ClaimsPrincipal p, MovieRankService r, CancellationToken ct) => r.PairAsync(p.UserId(), ct));
-        g.MapPost("/rank/vote", (RankVoteRequest req, ClaimsPrincipal p, MovieRankService r, CancellationToken ct) => r.VoteAsync(p.UserId(), req, ct));
-        g.MapPost("/rank/undo", async (ClaimsPrincipal p, MovieRankService r, CancellationToken ct) =>
-            await r.UndoAsync(p.UserId(), ct) is { } pair ? Results.Ok(pair) : Results.NoContent());
-        g.MapGet("/rank", (ClaimsPrincipal p, MovieRankService r, CancellationToken ct) => r.RankingAsync(p.UserId(), ct));
+        // Movie ranking: vote between two movies you've seen; the votes order all of them. ?scope=all|rated|range
+        // (&from=&to= for a range) picks which of the three rankings.
+        static RankScope Scope(string? s) => Enum.TryParse<RankScope>(s, true, out var v) ? v : RankScope.All;
+        g.MapGet("/rank/pair", (string? scope, DateOnly? from, DateOnly? to, ClaimsPrincipal p, MovieRankService r, CancellationToken ct) =>
+            r.PairAsync(p.UserId(), Scope(scope), from, to, ct));
+        g.MapPost("/rank/vote", (RankVoteRequest req, string? scope, DateOnly? from, DateOnly? to, ClaimsPrincipal p, MovieRankService r, CancellationToken ct) =>
+            r.VoteAsync(p.UserId(), req, Scope(scope), from, to, ct));
+        g.MapPost("/rank/undo", async (string? scope, DateOnly? from, DateOnly? to, ClaimsPrincipal p, MovieRankService r, CancellationToken ct) =>
+            await r.UndoAsync(p.UserId(), Scope(scope), from, to, ct) is { } pair ? Results.Ok(pair) : Results.NoContent());
+        g.MapGet("/rank", (string? scope, DateOnly? from, DateOnly? to, ClaimsPrincipal p, MovieRankService r, CancellationToken ct) =>
+            r.RankingAsync(p.UserId(), Scope(scope), from, to, ct));
         g.MapDelete("/rank", async (ClaimsPrincipal p, MovieRankService r, CancellationToken ct) => { await r.ResetAsync(p.UserId(), ct); return Results.NoContent(); });
         g.MapGet("/torate", (int? max, ClaimsPrincipal p, ToRateService r, CancellationToken ct) => r.GetAsync(p.UserId(), max ?? UserPrefs.DefaultRowCount, ct));
         g.MapPost("/torate/skip", async (ToRateSkip req, ClaimsPrincipal p, ToRateService r, CancellationToken ct) =>

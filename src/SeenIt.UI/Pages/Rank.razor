@@ -3,6 +3,7 @@
 @inject ApiClient Api
 @inject Toasts Toasts
 @inject IJSRuntime Js
+@inject NavigationManager Nav
 @implements IAsyncDisposable
 <PageTitle>Movie ranking · SeenIt</PageTitle>
 
@@ -14,10 +15,32 @@
     </div>
 </div>
 
+@* Three rankings from the same votes: each orders its own movies from the votes between them. *@
+<div class="rank-scope">
+    <div class="segmented segmented-sm" role="radiogroup" aria-label="Which movies">
+        <button role="radio" aria-checked="@(scope == RankScope.All)" class="@(scope == RankScope.All ? "on" : "")" @onclick="() => SetScope(RankScope.All)"
+                title="Every movie you've watched">All</button>
+        <button role="radio" aria-checked="@(scope == RankScope.Rated)" class="@(scope == RankScope.Rated ? "on" : "")" @onclick="() => SetScope(RankScope.Rated)"
+                title="Movies you've rated">Rated</button>
+        <button role="radio" aria-checked="@(scope == RankScope.Range)" class="@(scope == RankScope.Range ? "on" : "")" @onclick="() => SetScope(RankScope.Range)"
+                title="Movies you watched between two dates">Dates</button>
+    </div>
+    @if (scope == RankScope.Range)
+    {
+        <div class="rank-range">
+            <input type="date" value="@from?.ToString("yyyy-MM-dd")" aria-label="From" @onchange="e => SetRange(ParseDate(e.Value), to)" />
+            <span class="muted">–</span>
+            <input type="date" value="@to?.ToString("yyyy-MM-dd")" aria-label="To" @onchange="e => SetRange(from, ParseDate(e.Value))" />
+            <button type="button" class="chip @(IsYear(Today.Year) ? "on" : "")" @onclick="() => SetRange(new DateOnly(Today.Year, 1, 1), new DateOnly(Today.Year, 12, 31))">@Today.Year</button>
+            <button type="button" class="chip @(IsYear(Today.Year - 1) ? "on" : "")" @onclick="() => SetRange(new DateOnly(Today.Year - 1, 1, 1), new DateOnly(Today.Year - 1, 12, 31))">@(Today.Year - 1)</button>
+        </div>
+    }
+</div>
+
 @if (tab == "vote")
 {
     @if (pair is null) { <Spinner /> }
-    else if (pair.A is not { } a || pair.B is not { } b) { <p class="muted">Needs at least two watched movies.</p> }
+    else if (pair.A is not { } a || pair.B is not { } b) { <p class="muted">@(scope switch { RankScope.Rated => "Needs at least two rated movies.", RankScope.Range => "Needs at least two movies watched in these dates.", _ => "Needs at least two watched movies." })</p> }
     else
     {
         <p class="muted small rank-progress" title="Movies in at least one vote, of every movie you've seen">
@@ -37,7 +60,7 @@
 else
 {
     @if (ranking is null) { <Spinner Shape="list" /> }
-    else if (ranking.Count == 0) { <p class="muted">No movies watched yet.</p> }
+    else if (ranking.Count == 0) { <p class="muted">No movies.</p> }
     else
     {
         var ranked = ranking.Where(r => r.Rank is not null).ToList();
@@ -52,6 +75,7 @@ else
                         <img src="@Img.Poster(r.Movie.PosterPath, "w92")" alt="" loading="lazy" />
                         <span><b>@r.Movie.Title</b> <span class="muted small">@r.Movie.Year</span></span>
                     </a>
+                    @if (r.Rating is { } stars) { <span class="pill pill-sm" title="Your rating">@Fmt.RatingBadge(stars)</span> }
                     <span class="muted small nowrap" title="@($"Won {r.Wins}, lost {r.Losses}")">@r.Wins–@r.Losses</span>
                 </li>
             }
@@ -65,12 +89,49 @@ else
         }
         @if (ranked.Count > 0)
         {
-            <button class="btn btn-sm btn-danger rank-reset" @onclick="Reset"><Icon Name="trash" Size="14" /> Start over</button>
+            <button class="btn btn-sm btn-danger rank-reset" @onclick="Reset" title="Deletes every vote, for all three rankings"><Icon Name="trash" Size="14" /> Start over</button>
         }
     }
 }
 
 @code {
+    [SupplyParameterFromQuery(Name = "scope")] public string? ScopeParam { get; set; }
+    [SupplyParameterFromQuery(Name = "from")] public string? FromParam { get; set; }
+    [SupplyParameterFromQuery(Name = "to")] public string? ToParam { get; set; }
+    private RankScope scope = RankScope.All;
+    private DateOnly? from, to;
+    private static DateOnly Today => DateOnly.FromDateTime(DateTime.Today);
+    private bool IsYear(int y) => from == new DateOnly(y, 1, 1) && to == new DateOnly(y, 12, 31);
+    private static DateOnly? ParseDate(object? v) => DateOnly.TryParse(v?.ToString(), out var d) ? d : null;
+
+    protected override void OnParametersSet() => ReadAddress();
+
+    private void ReadAddress()
+    {
+        scope = Enum.TryParse<RankScope>(ScopeParam, true, out var sc) ? sc : RankScope.All;
+        from = ParseDate(FromParam);
+        to = ParseDate(ToParam);
+        if (scope == RankScope.Range && from is null && to is null) (from, to) = (new DateOnly(Today.Year, 1, 1), new DateOnly(Today.Year, 12, 31));
+    }
+
+    private Task SetScope(RankScope s) => Go(s, s == RankScope.Range ? from ?? new DateOnly(Today.Year, 1, 1) : null, s == RankScope.Range ? to ?? new DateOnly(Today.Year, 12, 31) : null);
+    private Task SetRange(DateOnly? f, DateOnly? t) => Go(RankScope.Range, f, t);
+
+    /// <summary>Switches ranking (kept in the address, so a refresh or link keeps it) and loads it.</summary>
+    private async Task Go(RankScope s, DateOnly? f, DateOnly? t)
+    {
+        (scope, from, to) = (s, f, t);
+        Nav.NavigateTo(Nav.GetUriWithQueryParameters(new Dictionary<string, object?>
+        {
+            ["scope"] = s == RankScope.All ? null : s.ToString().ToLowerInvariant(),
+            ["from"] = s == RankScope.Range ? f?.ToString("yyyy-MM-dd") : null,
+            ["to"] = s == RankScope.Range ? t?.ToString("yyyy-MM-dd") : null,
+        }), replace: true);
+        pair = null;
+        ranking = null;
+        await Show(tab);
+    }
+
     private string tab = "vote";
     private RankPair? pair;
     private List<RankEntry>? ranking;
@@ -85,7 +146,11 @@ else
         @if (movie.Year is { } y) { <span class="muted small">@y</span> }
     </button>;
 
-    protected override async Task OnInitializedAsync() => await Load(() => Api.RankPairAsync()!);
+    protected override async Task OnInitializedAsync()
+    {
+        ReadAddress();   // runs before OnParametersSet
+        await Load(() => Api.RankPairAsync(scope, from, to)!);
+    }
 
     protected override async Task OnAfterRenderAsync(bool first)
     {
@@ -108,8 +173,8 @@ else
     private async Task Show(string t)
     {
         tab = t;
-        if (t == "list") { ranking = null; try { ranking = await Api.RankingAsync(); } catch (Exception ex) { Toasts.Error(ex); } }
-        else if (pair is null) await Load(() => Api.RankPairAsync()!);
+        if (t == "list") { ranking = null; try { ranking = await Api.RankingAsync(scope, from, to); } catch (Exception ex) { Toasts.Error(ex); } }
+        else if (pair is null) await Load(() => Api.RankPairAsync(scope, from, to)!);
     }
 
     private async Task Load(Func<Task<RankPair?>> call)
@@ -120,9 +185,9 @@ else
         finally { busy = false; }
     }
 
-    private Task Vote(RankMovie winner, RankMovie loser) => Load(() => Api.RankVoteAsync(new RankVoteRequest(winner.TmdbId, loser.TmdbId)));
-    private Task Skip() => Load(() => Api.RankPairAsync()!);
-    private Task Undo() => Load(() => Api.RankUndoAsync());
+    private Task Vote(RankMovie winner, RankMovie loser) => Load(() => Api.RankVoteAsync(new RankVoteRequest(winner.TmdbId, loser.TmdbId), scope, from, to));
+    private Task Skip() => Load(() => Api.RankPairAsync(scope, from, to)!);
+    private Task Undo() => Load(() => Api.RankUndoAsync(scope, from, to));
 
     private async Task Reset()
     {

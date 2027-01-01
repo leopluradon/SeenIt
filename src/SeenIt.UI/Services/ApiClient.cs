@@ -229,10 +229,13 @@ public class ApiClient(HttpClient http, TokenManager tokens, IOfflineStore offli
         GetAsync<ItemStatus>($"api/status/{type}/{id}" + (season is { } s && episode is { } e ? $"?season={s}&episode={e}" : ""));
     public Task<List<ShowProgressDto>> ProgressAsync(string? user = null) => GetAsync<List<ShowProgressDto>>(Of(user, "progress"));
     public Task<List<CalendarEntry>> CalendarAsync(DateOnly from, int days) => GetAsync<List<CalendarEntry>>($"api/calendar?from={from:yyyy-MM-dd}&days={days}");
-    public Task<RankPair> RankPairAsync() => GetAsync<RankPair>("api/rank/pair");
-    public Task<RankPair?> RankVoteAsync(RankVoteRequest r) => SendAsync<RankPair>(HttpMethod.Post, "api/rank/vote", r);
-    public Task<RankPair?> RankUndoAsync() => SendAsync<RankPair>(HttpMethod.Post, "api/rank/undo");
-    public Task<List<RankEntry>> RankingAsync() => GetAsync<List<RankEntry>>("api/rank");
+    private static string RankQuery(RankScope scope, DateOnly? from, DateOnly? to) =>
+        $"scope={scope}{(from is { } f ? $"&from={f:yyyy-MM-dd}" : "")}{(to is { } t ? $"&to={t:yyyy-MM-dd}" : "")}";
+    public Task<RankPair> RankPairAsync(RankScope scope, DateOnly? from, DateOnly? to) => GetAsync<RankPair>($"api/rank/pair?{RankQuery(scope, from, to)}");
+    public Task<RankPair?> RankVoteAsync(RankVoteRequest r, RankScope scope, DateOnly? from, DateOnly? to) =>
+        SendAsync<RankPair>(HttpMethod.Post, $"api/rank/vote?{RankQuery(scope, from, to)}", r);
+    public Task<RankPair?> RankUndoAsync(RankScope scope, DateOnly? from, DateOnly? to) => SendAsync<RankPair>(HttpMethod.Post, $"api/rank/undo?{RankQuery(scope, from, to)}");
+    public Task<List<RankEntry>> RankingAsync(RankScope scope, DateOnly? from, DateOnly? to) => GetAsync<List<RankEntry>>($"api/rank?{RankQuery(scope, from, to)}");
     public Task ResetRankingAsync() => SendAsync(HttpMethod.Delete, "api/rank");
     public Task<List<ToRateItem>> ToRateAsync(int max) => GetAsync<List<ToRateItem>>($"api/torate?max={max}");
     public Task SkipToRateAsync(ToRateSkip s) => SendAsync(HttpMethod.Post, "api/torate/skip", s);
