@@ -44,6 +44,7 @@ public static class ProfileWidgets
         new("fav-movies", "Favorite movies", "Basics", "Your four favorite movies.", 12, 2, ProfilePart.Favorites),
         new("fav-shows", "Favorite shows", "Basics", "Your four favorite shows.", 12, 2, ProfilePart.Favorites),
         new("top-rated", "Top rated", "Basics", "Your highest ratings.", 12, 2, ProfilePart.Ratings),
+        new("ranking", "Movie ranking", "Basics", "The top of your movie ranking.", 12, 2, ProfilePart.Ratings),
         new("lists", "Lists", "Basics", "Your public lists.", 12, 2, null),
 
         new("genres", "Top genres", "Charts", "Plays by genre.", 4, 2, ProfilePart.Stats, Ranges: ProfileWidgets.AllRanges),
@@ -128,7 +129,8 @@ public record ProfileWidgetData(
     ProfileRecords? Records = null,                                   // this year (apps before 1.159; now in Periods)
     IReadOnlyDictionary<string, MediaSummary>? Spotlights = null,   // by "movie:123" / "show:456"
     IReadOnlyDictionary<Guid, ListDetail>? Lists = null,
-    IReadOnlyDictionary<string, ProfilePeriod>? Periods = null);       // by range: "year", "month", "last-year"
+    IReadOnlyDictionary<string, ProfilePeriod>? Periods = null,        // by range: "year", "month", "last-year"
+    IReadOnlyList<RankEntry>? Ranking = null);                          // the top of Movie ranking (All)
 
 /// <summary>A calendar period's stats, for widgets set to a year or month instead of all time.</summary>
 public record ProfilePeriod(

@@ -69,6 +69,21 @@
             </div>
             break;
 
+        case "ranking":
+            @if (D?.Ranking is not { } top) { <Spinner Shape="block" /> }
+            else if (top.Count == 0) { <Nothing Text="No votes yet." /> }
+            else
+            {
+                <div class="poster-scroller">
+                    @foreach (var r in top)
+                    {
+                        <PosterCard Media="@(new MediaSummary(MediaType.Movie, r.Movie.TmdbId, r.Movie.Title, r.Movie.Year, r.Movie.PosterPath, null, null, null))"
+                                    Badge="@($"#{r.Rank}")" ShowScore="false" @key="r.Movie.TmdbId" />
+                    }
+                </div>
+            }
+            break;
+
         case "lists":
             @if (P.Lists.Count == 0) { <Nothing Text="@(P.IsMe ? "No lists yet." : "No public lists.")" /> }
             <div class="list-grid">
@@ -280,6 +295,7 @@
     private (string Href, string Label)? More => Widget.Type switch
     {
         "recent" => (P.IsMe ? "history" : $"{Fmt.UserHref(P.User.UserName)}/history", "All history"),
+        "ranking" => (P.IsMe ? "rank" : $"{Fmt.UserHref(P.User.UserName)}/rank", "Full ranking"),
         "fav-movies" or "fav-shows" when P.IsMe => ("favorites", "Edit"),
         "pinned-list" when Widget.ListId is { } id => ($"lists/{id}", "Open"),
         "watching" when P.IsMe => ("progress", "Progress"),
@@ -302,6 +318,7 @@
         "fav-movies" => p.Favorites?.Any(f => f.Media.Type == MediaType.Movie) == true,
         "fav-shows" => p.Favorites?.Any(f => f.Media.Type == MediaType.Show) == true,
         "top-rated" => p.TopRated.Count > 0,
+        "ranking" => d is null || d.Ranking is { Count: > 0 },
         "lists" => p.Lists.Count > 0,
         "bio" => w.Text is not null,
         "spotlight" => w.Media is not null && (d is null || d.Spotlights?.ContainsKey(ProfileWidgetKey(w.Media)) == true),

@@ -1,19 +1,25 @@
 @page "/rank"
-@attribute [Authorize]
+@page "/u/{UserName}/rank"
+@* No [Authorize]: someone's shared ranking follows their Ratings privacy (read-only); your own needs signing in. *@
 @inject ApiClient Api
+@inject SessionState Session
 @inject Toasts Toasts
 @inject IJSRuntime Js
 @inject NavigationManager Nav
 @inject RankState Kept
 @implements IAsyncDisposable
-<PageTitle>Movie ranking · SeenIt</PageTitle>
+<PageTitle>@(Other is { } on ? $"{on}'s movie ranking" : "Movie ranking") · SeenIt</PageTitle>
+@if (Other is { } owner) { <nav class="crumbs"><a href="@Fmt.UserHref(owner)"><Icon Name="chevron-left" Size="16" /> @owner</a></nav> }
 
 <div class="page-head">
-    <h1>Movie ranking</h1>
-    <div class="segmented">
-        <button class="@(tab == "vote" ? "on" : "")" @onclick='() => Show("vote")'>Vote</button>
-        <button class="@(tab == "list" ? "on" : "")" @onclick='() => Show("list")'>Ranking</button>
-    </div>
+    <h1>@(Other is { } o ? $"{o}'s movie ranking" : "Movie ranking")</h1>
+    @if (Mine)
+    {
+        <div class="segmented">
+            <button class="@(tab == "vote" ? "on" : "")" @onclick='() => Show("vote")'>Vote</button>
+            <button class="@(tab == "list" ? "on" : "")" @onclick='() => Show("list")'>Ranking</button>
+        </div>
+    }
 </div>
 
 @* Three rankings from the same votes: each orders its own movies from the votes between them. *@
@@ -60,7 +66,8 @@
 }
 else
 {
-    @if (ranking is null) { <Spinner Shape="list" /> }
+    @if (error is not null) { <p class="muted">@error</p> }
+    else if (ranking is null) { <Spinner Shape="list" /> }
     else if (ranking.Count == 0) { <p class="muted">No movies.</p> }
     else
     {
@@ -88,7 +95,7 @@ else
                 <p class="small">@string.Join(" · ", rest.Select(r => r.Movie.Title))</p>
             </details>
         }
-        @if (ranked.Count > 0)
+        @if (ranked.Count > 0 && Mine)
         {
             <button class="btn btn-sm btn-danger rank-reset" @onclick="Reset" title="Deletes every vote, for all three rankings"><Icon Name="trash" Size="14" /> Start over</button>
         }
@@ -105,7 +112,30 @@ else
     private bool IsYear(int y) => from == new DateOnly(y, 1, 1) && to == new DateOnly(y, 12, 31);
     private static DateOnly? ParseDate(object? v) => DateOnly.TryParse(v?.ToString(), out var d) ? d : null;
 
-    protected override void OnParametersSet() => ReadAddress();
+    /// <summary>Someone else's ranking (read-only), shared at u/{name}/rank.</summary>
+    [Parameter] public string? UserName { get; set; }
+    private string? Other => UserName is { Length: > 0 } n && !string.Equals(n, Session.Me?.UserName, StringComparison.OrdinalIgnoreCase) ? n : null;
+    private bool Mine => Other is null;
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+    private string? loadedFor;
+    private string? error;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        ReadAddress();
+        if (loadedFor == (Other ?? "")) return;   // only the address's scope changed: Go loaded it
+        loadedFor = Other ?? "";
+        (pair, ranking, error) = (null, null, null);
+        if (Other is not null) { await Show("list"); return; }
+        if (AuthState is not null && (await AuthState).User.Identity?.IsAuthenticated != true)
+        {
+            Nav.NavigateTo("login?returnUrl=" + Uri.EscapeDataString(Nav.ToBaseRelativePath(Nav.Uri)), replace: true);
+            return;
+        }
+        tab = "vote";
+        pair = Kept.Get(RankState.Key(scope, from, to));   // back from a movie: the same two
+        if (pair is null) await Load(() => Api.RankPairAsync(scope, from, to)!);
+    }
 
     private void ReadAddress()
     {
@@ -150,12 +180,6 @@ else
         <a class="rank-info" href="@Fmt.Href(MediaType.Movie, movie.TmdbId)" title="@($"Open {movie.Title}")" aria-label="@($"Open {movie.Title}")"><Icon Name="info" Size="16" /></a>
     </div>;
 
-    protected override async Task OnInitializedAsync()
-    {
-        ReadAddress();   // runs before OnParametersSet
-        pair = Kept.Get(RankState.Key(scope, from, to));   // back from a movie: the same two
-        if (pair is null) await Load(() => Api.RankPairAsync(scope, from, to)!);
-    }
 
     protected override async Task OnAfterRenderAsync(bool first)
     {
@@ -177,8 +201,15 @@ else
 
     private async Task Show(string t)
     {
+        if (Other is not null) t = "list";
         tab = t;
-        if (t == "list") { ranking = null; try { ranking = await Api.RankingAsync(scope, from, to); } catch (Exception ex) { Toasts.Error(ex); } }
+        if (t == "list")
+        {
+            ranking = null;
+            try { ranking = await Api.RankingAsync(scope, from, to, Other); }
+            catch (ApiException ex) when (ex.Status == System.Net.HttpStatusCode.NotFound && Other is not null) { error = $"{Other}'s ranking is private, or there's no such member."; }
+            catch (Exception ex) { Toasts.Error(ex); }
+        }
         else if (pair is null) await Load(() => Api.RankPairAsync(scope, from, to)!);
     }
 

@@ -235,7 +235,8 @@ public class ApiClient(HttpClient http, TokenManager tokens, IOfflineStore offli
     public Task<RankPair?> RankVoteAsync(RankVoteRequest r, RankScope scope, DateOnly? from, DateOnly? to) =>
         SendAsync<RankPair>(HttpMethod.Post, $"api/rank/vote?{RankQuery(scope, from, to)}", r);
     public Task<RankPair?> RankUndoAsync(RankScope scope, DateOnly? from, DateOnly? to) => SendAsync<RankPair>(HttpMethod.Post, $"api/rank/undo?{RankQuery(scope, from, to)}");
-    public Task<List<RankEntry>> RankingAsync(RankScope scope, DateOnly? from, DateOnly? to) => GetAsync<List<RankEntry>>($"api/rank?{RankQuery(scope, from, to)}");
+    public Task<List<RankEntry>> RankingAsync(RankScope scope, DateOnly? from, DateOnly? to, string? user = null) =>
+        GetAsync<List<RankEntry>>($"{Of(user, "rank")}?{RankQuery(scope, from, to)}");
     public Task ResetRankingAsync() => SendAsync(HttpMethod.Delete, "api/rank");
     public Task<List<ToRateItem>> ToRateAsync(int max) => GetAsync<List<ToRateItem>>($"api/torate?max={max}");
     public Task SkipToRateAsync(ToRateSkip s) => SendAsync(HttpMethod.Post, "api/torate/skip", s);

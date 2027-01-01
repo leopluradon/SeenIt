@@ -10,7 +10,7 @@ namespace SeenIt.Server.Services;
 /// privacy part (Settings → Privacy); viewers who can't see that part don't get the widget or its data.
 /// </summary>
 public class ProfileWidgetService(AppDbContext db, SocialService social, TrackingService tracking, MoreStatsService more,
-    ReviewService reviews, ListService lists, CatalogService catalog, UserDataCache cache)
+    ReviewService reviews, ListService lists, CatalogService catalog, UserDataCache cache, MovieRankService ranks)
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
@@ -143,7 +143,8 @@ public class ProfileWidgetService(AppDbContext db, SocialService social, Trackin
             Has("watching") ? progress?.Where(p => !p.Completed && p.Watched > 0 && p.Status == ShowTrackStatus.Watching)
                 .OrderByDescending(p => p.LastWatchedAt).Take(8).ToList() : null,
             Has("finished") ? progress?.Where(p => p.Completed).OrderByDescending(p => p.LastWatchedAt).Take(8).ToList() : null,
-            records, spotlights, pinned, periods);
+            records, spotlights, pinned, periods,
+            Has("ranking") ? (await ranks.RankingAsync(owner.Id, RankScope.All, null, null, ct)).Where(r => r.Rank is not null).Take(12).ToList() : null);
     }
 
     public static string Key(MediaRef r) => $"{(r.Type == MediaType.Movie ? "movie" : "show")}:{r.TmdbId}";

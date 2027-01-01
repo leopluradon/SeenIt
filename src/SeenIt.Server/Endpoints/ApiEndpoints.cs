@@ -925,6 +925,10 @@ public static class ApiEndpoints
             Shared(name, p, s, ProfilePart.History, (o, _) => m.FranchiseProgressAsync(o.Id, ct), ct));
         shared.MapGet("/ratings", (string name, MediaType? type, ClaimsPrincipal p, SocialService s, TrackingService t, AppDbContext db, CancellationToken ct) =>
             Shared(name, p, s, ProfilePart.Ratings, async (o, _) => ViewerWatched.MarkAsync(db, p.OptionalUserId(), o.Id, (await t.GetRatingsAsync(o.Id, type, ct)).ToList(), ct), ct));
+        // Their movie ranking (read-only), under the Ratings privacy part.
+        shared.MapGet("/rank", (string name, string? scope, DateOnly? from, DateOnly? to, ClaimsPrincipal p, SocialService s, MovieRankService r, CancellationToken ct) =>
+            Shared(name, p, s, ProfilePart.Ratings, (o, _) =>
+                r.RankingAsync(o.Id, Enum.TryParse<RankScope>(scope, true, out var sc) ? sc : RankScope.All, from, to, ct), ct));
         shared.MapGet("/favorites", (string name, ClaimsPrincipal p, SocialService s, TrackingService t, CancellationToken ct) =>
             Shared(name, p, s, ProfilePart.Favorites, (o, _) => t.GetFavoritesAsync(o.Id, ct), ct));
         shared.MapGet("/watchlist", (string name, ClaimsPrincipal p, SocialService s, TrackingService t, CancellationToken ct) =>
