@@ -1,5 +1,18 @@
 // Small browser helpers for the shared SeenIt UI.
 window.seenit = {
+    // Movie ranking: ← / → vote for that side, ↓ skips (not while typing). Off again with rankKeys(null).
+    rankKeys(ref) {
+        if (this._rankKeys) document.removeEventListener('keydown', this._rankKeys);
+        this._rankKeys = null;
+        if (!ref) return;
+        this._rankKeys = e => {
+            if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input, textarea, select, [contenteditable]')) return;
+            if (!['ArrowLeft', 'ArrowRight', 'ArrowDown'].includes(e.key)) return;
+            e.preventDefault();
+            ref.invokeMethodAsync('Key', e.key).catch(() => {});
+        };
+        document.addEventListener('keydown', this._rankKeys);
+    },
     /** The tab title the page set (<PageTitle>), for sharing it. */
     pageTitle() { return document.title || 'SeenIt'; },
     /** The text actually in a field: password managers can fill a box without telling Blazor. */

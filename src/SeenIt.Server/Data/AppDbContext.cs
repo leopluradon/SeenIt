@@ -62,6 +62,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<TitleNote> Notes => Set<TitleNote>();
     public DbSet<WrittenReview> WrittenReviews => Set<WrittenReview>();
     public DbSet<RateSkip> RateSkips => Set<RateSkip>();
+    public DbSet<MovieDuel> MovieDuels => Set<MovieDuel>();
 
     private bool checkingRecommendations;
 
@@ -218,6 +219,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
         b.Entity<ExternalScoreCache>(e => e.HasKey(x => new { x.Type, x.TmdbId }));
         b.Entity<NotInterested>(e => e.HasKey(x => new { x.UserId, x.Type, x.TmdbId }));
         b.Entity<RateSkip>(e => e.HasIndex(x => x.UserId));
+        b.Entity<MovieDuel>(e => e.HasIndex(x => new { x.UserId, x.CreatedAt }));
         b.Entity<Recommendation>(e =>
         {
             e.HasKey(x => x.Id);
@@ -348,7 +350,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
         });
 
         // Per-user rows go when the user does.
-        foreach (var t in new[] { typeof(WatchEvent), typeof(WatchlistItem), typeof(Rating), typeof(ImportJob), typeof(JellyfinEvent), typeof(ShowState), typeof(CheckIn), typeof(ShowRewatch), typeof(Favorite), typeof(Goal), typeof(LetterboxdSync), typeof(ShowWatchOrder), typeof(Notification), typeof(NotInterested), typeof(ListLike), typeof(LibraryItem), typeof(TitleNote), typeof(PersonFollow), typeof(RateSkip), typeof(ShowAlert), typeof(PersonCompletion) })
+        foreach (var t in new[] { typeof(WatchEvent), typeof(WatchlistItem), typeof(Rating), typeof(ImportJob), typeof(JellyfinEvent), typeof(ShowState), typeof(CheckIn), typeof(ShowRewatch), typeof(Favorite), typeof(Goal), typeof(LetterboxdSync), typeof(ShowWatchOrder), typeof(Notification), typeof(NotInterested), typeof(ListLike), typeof(LibraryItem), typeof(TitleNote), typeof(PersonFollow), typeof(RateSkip), typeof(MovieDuel), typeof(ShowAlert), typeof(PersonCompletion) })
             b.Entity(t).HasOne(typeof(AppUser)).WithMany().HasForeignKey("UserId").OnDelete(DeleteBehavior.Cascade);
     }
 }

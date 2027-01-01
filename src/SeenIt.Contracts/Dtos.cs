@@ -1767,3 +1767,14 @@ public record CatchUp(int Episodes, long Minutes);
 
 public record WatchThroughRequest(int SeasonNumber, int? EpisodeNumber, WatchTime When, DateTimeOffset? WatchedAt = null, bool InOrder = false,
     bool SeasonOnly = false);   // TMDB order only: start from the season's first episode, not the show's
+
+// ---------- Movie ranking ----------
+
+public record RankMovie(int TmdbId, string Title, int? Year, string? PosterPath);
+/// <summary>Votes so far; Ranked: movies in at least one vote, of Movies (every movie you've seen).</summary>
+public record RankProgress(int Votes, int Ranked, int Movies);
+/// <summary>The next two to choose between (null when you've seen fewer than two movies).</summary>
+public record RankPair(RankMovie? A, RankMovie? B, RankProgress Progress);
+public record RankVoteRequest(int WinnerTmdbId, int LoserTmdbId);
+/// <summary>A place in your ranking: 1 is your favorite. Rank is null for movies not in any vote yet.</summary>
+public record RankEntry(int? Rank, RankMovie Movie, int Wins, int Losses);

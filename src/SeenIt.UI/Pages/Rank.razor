@@ -1,0 +1,139 @@
+@page "/rank"
+@attribute [Authorize]
+@inject ApiClient Api
+@inject Toasts Toasts
+@inject IJSRuntime Js
+@implements IAsyncDisposable
+<PageTitle>Movie ranking · SeenIt</PageTitle>
+
+<div class="page-head">
+    <h1>Movie ranking</h1>
+    <div class="segmented">
+        <button class="@(tab == "vote" ? "on" : "")" @onclick='() => Show("vote")'>Vote</button>
+        <button class="@(tab == "list" ? "on" : "")" @onclick='() => Show("list")'>Ranking</button>
+    </div>
+</div>
+
+@if (tab == "vote")
+{
+    @if (pair is null) { <Spinner /> }
+    else if (pair.A is not { } a || pair.B is not { } b) { <p class="muted">Needs at least two watched movies.</p> }
+    else
+    {
+        <p class="muted small rank-progress" title="Movies in at least one vote, of every movie you've seen">
+            @pair.Progress.Votes.ToString("N0") vote@(pair.Progress.Votes == 1 ? "" : "s") · @pair.Progress.Ranked.ToString("N0")/@pair.Progress.Movies.ToString("N0") movies
+        </p>
+        <div class="rank-duel @(busy ? "is-loading" : "")">
+            @Choice(a, b)
+            <span class="rank-vs" aria-hidden="true">vs</span>
+            @Choice(b, a)
+        </div>
+        <div class="rank-actions">
+            <button class="btn btn-ghost" disabled="@busy" @onclick="Skip" title="Can't decide (↓)"><Icon Name="shuffle" Size="16" /> Skip</button>
+            <button class="btn btn-ghost" disabled="@(busy || pair.Progress.Votes == 0)" @onclick="Undo" title="Undo the last vote"><Icon Name="repeat" Size="16" /> Undo</button>
+        </div>
+    }
+}
+else
+{
+    @if (ranking is null) { <Spinner Shape="list" /> }
+    else if (ranking.Count == 0) { <p class="muted">No movies watched yet.</p> }
+    else
+    {
+        var ranked = ranking.Where(r => r.Rank is not null).ToList();
+        var rest = ranking.Where(r => r.Rank is null).ToList();
+        @if (ranked.Count == 0) { <p class="muted">No votes yet.</p> }
+        <ol class="rank-list">
+            @foreach (var r in ranked)
+            {
+                <li @key="r.Movie.TmdbId" data-ctx="@Menu.Title(MediaType.Movie, r.Movie.TmdbId, r.Movie.Title, r.Movie.PosterPath)">
+                    <span class="rank-num">@r.Rank</span>
+                    <a href="@Fmt.Href(MediaType.Movie, r.Movie.TmdbId)" class="rank-row">
+                        <img src="@Img.Poster(r.Movie.PosterPath, "w92")" alt="" loading="lazy" />
+                        <span><b>@r.Movie.Title</b> <span class="muted small">@r.Movie.Year</span></span>
+                    </a>
+                    <span class="muted small nowrap" title="@($"Won {r.Wins}, lost {r.Losses}")">@r.Wins–@r.Losses</span>
+                </li>
+            }
+        </ol>
+        @if (rest.Count > 0)
+        {
+            <details class="rank-rest">
+                <summary class="muted small">Not voted on yet (@rest.Count)</summary>
+                <p class="small">@string.Join(" · ", rest.Select(r => r.Movie.Title))</p>
+            </details>
+        }
+        @if (ranked.Count > 0)
+        {
+            <button class="btn btn-sm btn-danger rank-reset" @onclick="Reset"><Icon Name="trash" Size="14" /> Start over</button>
+        }
+    }
+}
+
+@code {
+    private string tab = "vote";
+    private RankPair? pair;
+    private List<RankEntry>? ranking;
+    private bool busy;
+    private DotNetObjectReference<Rank>? self;
+
+    private RenderFragment Choice(RankMovie movie, RankMovie other) => @<button type="button" class="rank-choice" disabled="@busy" @onclick="() => Vote(movie, other)"
+            title="@($"{movie.Title} (←/→)")">
+        @if (Img.Poster(movie.PosterPath, "w342") is { } src) { <img src="@src" alt="" /> }
+        else { <span class="poster-fallback"><Icon Name="film" Size="32" /></span> }
+        <span class="rank-title">@movie.Title</span>
+        @if (movie.Year is { } y) { <span class="muted small">@y</span> }
+    </button>;
+
+    protected override async Task OnInitializedAsync() => await Load(() => Api.RankPairAsync()!);
+
+    protected override async Task OnAfterRenderAsync(bool first)
+    {
+        if (!first) return;
+        self = DotNetObjectReference.Create(this);
+        try { await Js.InvokeVoidAsync("seenit.rankKeys", self); } catch { }
+    }
+
+    /// <summary>Arrow keys: ← / → vote for that side, ↓ skips.</summary>
+    [JSInvokable]
+    public async Task Key(string key)
+    {
+        if (tab != "vote" || busy || pair is not { A: { } a, B: { } b }) return;
+        if (key == "ArrowLeft") await Vote(a, b);
+        else if (key == "ArrowRight") await Vote(b, a);
+        else if (key == "ArrowDown") await Skip();
+        StateHasChanged();
+    }
+
+    private async Task Show(string t)
+    {
+        tab = t;
+        if (t == "list") { ranking = null; try { ranking = await Api.RankingAsync(); } catch (Exception ex) { Toasts.Error(ex); } }
+        else if (pair is null) await Load(() => Api.RankPairAsync()!);
+    }
+
+    private async Task Load(Func<Task<RankPair?>> call)
+    {
+        busy = true;
+        try { if (await call() is { } next) pair = next; }
+        catch (Exception ex) { Toasts.Error(ex); }
+        finally { busy = false; }
+    }
+
+    private Task Vote(RankMovie winner, RankMovie loser) => Load(() => Api.RankVoteAsync(new RankVoteRequest(winner.TmdbId, loser.TmdbId)));
+    private Task Skip() => Load(() => Api.RankPairAsync()!);
+    private Task Undo() => Load(() => Api.RankUndoAsync());
+
+    private async Task Reset()
+    {
+        if (!await Js.InvokeAsync<bool>("confirm", "Delete every vote and start the ranking over?")) return;
+        try { await Api.ResetRankingAsync(); pair = null; ranking = null; await Show("list"); }
+        catch (Exception ex) { Toasts.Error(ex); }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try { await Js.InvokeVoidAsync("seenit.rankKeys", (object?)null); } catch { }
+        self?.Dispose();
+    }
+}

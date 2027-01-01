@@ -98,6 +98,7 @@ builder.Services.AddScoped<SocialService>();
 builder.Services.AddScoped<ExportService>();
 builder.Services.AddScoped<InviteService>();
 builder.Services.AddScoped<PickService>();
+builder.Services.AddScoped<MovieRankService>();
 builder.Services.AddScoped<OnThisDayService>();
 builder.Services.AddScoped<MoreStatsService>();
 builder.Services.AddScoped<ProfileWidgetService>();

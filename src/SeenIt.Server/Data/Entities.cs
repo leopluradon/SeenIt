@@ -732,6 +732,17 @@ public class LibraryItem
 }
 
 /// <summary>A "To rate" suggestion you waved away; it stays out of the row (rating it later is still fine).</summary>
+/// <summary>One "which did you like more" vote between two movies you've seen (Movie ranking). The ranking is
+/// worked out from all of them (MovieRankService).</summary>
+public class MovieDuel
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid UserId { get; set; }
+    public int WinnerTmdbId { get; set; }
+    public int LoserTmdbId { get; set; }
+    public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
+}
+
 public class RateSkip
 {
     public Guid Id { get; set; } = Guid.NewGuid();
